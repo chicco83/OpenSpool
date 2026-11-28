@@ -92,6 +92,22 @@ namespace bambulabs
         return get_bambu_code(type, brand);
     }
 
+    // 2026-11-28: traduce la scelta "Target Slot" (web UI) negli id usati dalla stampante.
+    // "External spool" -> ams_id 255 / tray_id 254 (bobina esterna, come prima).
+    // "Slot 1".."Slot 4" -> ams_id 0 / tray_id 0..3 (AMS Lite / BMCU: stessi valori che
+    // usa gia' pn532_rfid-ams.yaml, 0/0 e 0/1). Valore sconosciuto -> bobina esterna.
+    inline void slot_to_ids(const std::string &slot, uint16_t &ams_id, uint16_t &tray_id)
+    {
+        if (slot.size() == 6 && slot.compare(0, 5, "Slot ") == 0 && slot[5] >= '1' && slot[5] <= '4')
+        {
+            ams_id = 0;
+            tray_id = slot[5] - '1';
+            return;
+        }
+        ams_id = 255;
+        tray_id = 254;
+    }
+
     // uint8_t ams_id, uint8_t ams_tray
     inline std::string generate_mqtt_payload(std::string openspool_tag_json, uint16_t ams_id, uint16_t ams_tray)
     {

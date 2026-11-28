@@ -1,6 +1,19 @@
 # CHANGELOG — OpenSpool fork con lettura tag Bambu Lab
-Versione documento: v1.01 — 2026-11-28 18:25 (Europe/Rome)
+Versione documento: v1.02 — 2026-11-28 19:10 (Europe/Rome)
 File cronologico: si aggiungono voci datate in cima, non si cancella nulla.
+
+## 2026-11-28 — v1.02 — Scelta dello slot per la BMCU
+Cosa è cambiato, perché, prima/dopo:
+1. `firmware/conf.d/bambu_printer.yaml`: nuovo select "Target Slot" (`External spool`, `Slot 1`-`Slot 4`, ripristinato dopo il riavvio). Prima: nessuna scelta. Ora: si sceglie dove inviare il filamento letto.
+2. `firmware/bambu.h`: nuova `slot_to_ids()`: External spool → ams_id 255 / tray_id 254; Slot 1-4 → ams_id 0 / tray_id 0-3; altro → 255/254.
+3. `firmware/conf.d/pn532_rfid-solo.yaml`: invio MQTT dopo la lettura con ams/tray dal select. Prima: fisso 255/254 (riga lasciata come commento datato). 
+4. `firmware/conf.d/automation.yaml`: anche l'invio manuale dalla web UI usa lo slot scelto (prima fisso 255/254).
+Perché: la BMCU è un clone di AMS Lite con 4 slot; con 255/254 il filamento andava sempre alla bobina esterna. 0 / 0-3 sono i valori già usati da `pn532_rfid-ams.yaml`.
+Misure: flash 1.224.157 → 1.224.625 byte (+468), RAM invariata (37.232 byte); build OK. Prova ad hoc di `slot_to_ids` su PC: OK (casi: External spool, Slot 1-4, Slot 5, vuoto, Slot 0).
+Errore incontrato: `current_option()` non esiste in ESPHome 2025.8.1 sul select template → usato `.state`.
+Non provato: A1+BMCU reale (la BMCU potrebbe usare un ams_id diverso da 0). `pn532_rfid-ams.yaml` non modificato.
+Rollback: `git revert` del commit; oppure rimettere `255, 254` nelle due posizioni commentate.
+Documenti: CONTEXT passato a v1.02 (v1.01 sostituito: contenuto riportato per intero), MANUAL e CLAUDE.md aggiornati.
 
 ## 2026-11-28 — v1.01 — Lettura dei tag originali Bambu Lab (MiFare Classic 1k)
 Cosa è cambiato, perché, prima/dopo:
@@ -21,4 +34,5 @@ Rollback: `git revert` del commit; oppure rimettere i commenti `external_compone
 Nessun codice: contesto, layout dei tag Bambu, derivazione chiavi, piano (vedi CONTEXT, sezioni 1-12).
 
 ## Storico del documento
+- 2026-11-28 19:10 v1.02: aggiunta la voce sulla scelta dello slot.
 - 2026-11-28 18:25 v1.01: il file era vuoto (0 byte) nel fork; creato con le voci sopra.

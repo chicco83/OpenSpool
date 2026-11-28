@@ -99,8 +99,11 @@ script:
               auto print = root["print"].to<JsonObject>();
               print["sequence_id"] = "0";
               print["command"] = "ams_filament_setting";
-              print["ams_id"] = 255; //TODO: support multiple AMS
-              print["tray_id"] = 254; //TODO: support multiple trays
+              // 2026-11-28: prima: print["ams_id"] = 255; print["tray_id"] = 254;
+              uint16_t ams_id, tray_id;
+              bambulabs::slot_to_ids(id(bambu_target_slot).state, ams_id, tray_id);
+              print["ams_id"] = ams_id;
+              print["tray_id"] = tray_id;
               if (id(filament_include_alpha).state == true){
                 print["tray_color"] = id(filament_color_hexaa).state;
               }

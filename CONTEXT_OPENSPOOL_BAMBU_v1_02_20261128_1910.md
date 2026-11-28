@@ -1,6 +1,6 @@
-# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.01)
-Versione: v1.01 — 2026-11-28 18:25 (Europe/Rome)
-Stato: lettura tag Bambu implementata nel firmware e compilata; decodifica e derivazione chiavi provate su PC con vettori noti; **nessuna prova ancora su hardware reale (ESP32 + PN532 + tag Bambu) né sulla A1+BMCU**.
+# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.02)
+Versione: v1.02 — 2026-11-28 19:10 (Europe/Rome)
+Stato: lettura tag Bambu e scelta dello slot (bobina esterna o slot 1-4 BMCU) implementate nel firmware e compilate; decodifica e derivazione chiavi provate su PC con vettori noti; **nessuna prova ancora su hardware reale (ESP32 + PN532 + tag Bambu) né sulla A1+BMCU**.
 
 Il file è completo e autosufficiente: si legge da solo, senza altri file e senza conoscere le conversazioni precedenti.
 
@@ -196,6 +196,29 @@ Risultati misurati:
 - `lolin_s2_mini.yaml` fissa `wifi.output_power: 10` per evitare reset durante le operazioni PN532.
 - Il test su PC dipende dalle sorgenti mbedTLS scaricate da PlatformIO dopo la prima compilazione ESPHome.
 
+## 17. SCELTA DELLO SLOT PER LA BMCU — NOVITÀ v1.02 (2026-11-28)
+Richiesta dell'utente: "imposta la scelta dello slot per la BMCU". Implementato (firmware, solo `lolin_s2_mini.yaml` compilata):
+- `conf.d/bambu_printer.yaml`: nuovo select **"Target Slot"** (id `bambu_target_slot`), opzioni `External spool`, `Slot 1`, `Slot 2`, `Slot 3`, `Slot 4`; valore iniziale `External spool`; `restore_value: true` (resta dopo il riavvio); compare nella web UI nel gruppo "Printer settings".
+- `firmware/bambu.h`: nuova funzione `bambulabs::slot_to_ids(slot, ams_id, tray_id)`: `External spool` → ams_id 255 / tray_id 254 (come prima); `Slot N` (N da 1 a 4) → ams_id 0 / tray_id N-1; qualunque altro testo → 255/254 (sicuro: bobina esterna).
+- `conf.d/pn532_rfid-solo.yaml`: la pubblicazione MQTT dopo la lettura del tag usa `slot_to_ids(id(bambu_target_slot).state, ...)`; la riga precedente (`generate_mqtt_payload(..., 255, 254)`) è lasciata come commento datato.
+- `conf.d/automation.yaml`: anche il pulsante manuale che invia il filamento impostato nella web UI usa lo slot scelto (prima 255/254 fisso).
+- Perché 0 / 0-3: sono i valori che `conf.d/pn532_rfid-ams.yaml` già usava per i suoi lettori (ams_id 0, tray_id 0 e 1) e quelli di un AMS Lite sulla A1. **Non verificato sulla BMCU reale**: la BMCU potrebbe presentarsi con un ams_id diverso; se la stampante non aggiorna lo slot, guardare il messaggio MQTT `report` della stampante per l'ams_id reale.
+- Uso: caricare la bobina nello slot N della BMCU, selezionare "Slot N" nella web UI, avvicinare il tag Bambu → il lettore invia tipo/colore/temperature a quello slot.
+- Un solo lettore: lo slot si sceglie a mano prima di ogni lettura (nessuna rilevazione automatica di quale slot ha la bobina). `pn532_rfid-ams.yaml` (più lettori con slot fissi) non è stato toccato.
+Misure: build `lolin_s2_mini.yaml` OK, flash 1.224.625 byte (66,7 %; +468 byte rispetto a v1.01 con 1.224.157), RAM 11,4 %; la stringa "Target Slot" è nel binario. Test su PC della sola funzione `slot_to_ids` (estratta da bambu.h, prova non salvata nel repo): External spool→255/254, Slot 1→0/0, Slot 2→0/1, Slot 3→0/2, Slot 4→0/3, "Slot 5", "" e "Slot 0"→255/254: tutti corretti.
+Errore incontrato e corretto: `current_option()` non esiste sul select di ESPHome 2025.8.1 → si usa `.state`.
+
+## 18. PUNTI APERTI AGGIORNATI (v1.02)
+1. Hardware: l'utente ha il lettore ESP32 + PN532? Quale scheda? (bloccante per ogni prova reale).
+2. Prova su tag reale (log `Bambu tag: ...`, campo "NFC Raw Data").
+3. **Prova della scelta slot sulla A1+BMCU**: verificare che ams_id 0 / tray_id 0-3 aggiorni davvero lo slot (la BMCU potrebbe usare un altro ams_id).
+4. LAN Mode + Developer Mode sulla A1.
+5. Compilare le altre schede (S3) e `openspool-ams.yaml`.
+6. Eventuale pull request verso spuder/OpenSpool (solo su richiesta).
+7. Opzionale: salvare nel repo un test per `slot_to_ids` (oggi provata solo con prova ad hoc).
+(Sostituisce il §15 per i punti 3 e 5 del §15, che riguardavano gli slot: ora implementati ma non provati sull'hardware.)
+
 ## STORICO MODIFICHE
+- 2026-11-28 19:10 — v1.02: aggiunte le sezioni 17-18 (scelta slot BMCU). Prima (v1.01): il firmware inviava sempre alla bobina esterna 255/254. Ora: select "Target Slot" con bobina esterna o slot 1-4 (0/0-3). Perché: richiesta dell'utente per usare la BMCU. Le sezioni 1-16 e la cronologia seguente sono quelle della v1.01, riportate per intero.
 - 2026-11-28 18:25 — v1.01: aggiunte le sezioni 13-16 (lavoro svolto, decisioni, punti aperti aggiornati, trappole). Prima: v1.00 = ricerca conclusa, nessun codice. Ora: lettura Bambu implementata, compilata e provata su PC con vettori noti; confermate dal codice m0h31h31 la mappatura chiavi, il salt, il diametro float32/64 e il material ID nel blocco 1. Perché: passaggio dalla ricerca allo sviluppo. Le sezioni 1-12 sono quelle della v1.00, riportate per intero (sono invariati i punti 10.1, 10.5 e 10.6; il 10.2 e il 10.4 sono superati dai §13 e §15; il 10.3 è chiuso dal §13).
 - 2026-11-28 18:15 — v1.00: creazione del file. Prima: nessun documento. Ora: contesto utente, stato di OpenSpool, layout tag Bambu, derivazione chiavi, piano in 7 passi, codice Python di verifica, punti aperti. Perché: passare il lavoro a una sessione di codice.

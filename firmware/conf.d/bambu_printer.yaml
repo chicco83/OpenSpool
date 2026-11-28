@@ -16,6 +16,25 @@ select:
   web_server:
     sorting_group_id: sorting_group_printer_settings
 
+  # 2026-11-28: slot di destinazione del filamento letto. Per la BMCU (clone AMS Lite)
+  # scegliere lo slot 1-4 su cui e' caricata la bobina da leggere, poi avvicinare il tag.
+- platform: template
+  name: Target Slot
+  id: bambu_target_slot
+  state_topic:
+  options:
+  - "External spool"
+  - "Slot 1"
+  - "Slot 2"
+  - "Slot 3"
+  - "Slot 4"
+  initial_option: "External spool"
+  optimistic: true
+  restore_value: true
+  icon: mdi:numeric
+  web_server:
+    sorting_group_id: sorting_group_printer_settings
+
 text:
 - platform: template
   name: Printer Serial Number
