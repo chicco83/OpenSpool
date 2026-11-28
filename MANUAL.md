@@ -1,5 +1,5 @@
 # MANUAL — OpenSpool con lettura tag Bambu Lab
-Versione: v1.02 — 2026-11-28 19:10 (Europe/Rome)
+Versione: v1.03 — 2026-11-28 19:35 (Europe/Rome)
 Stato: lettura tag Bambu e scelta dello slot implementate e compilate, **non ancora provate su hardware reale**.
 
 ## 1. A cosa serve
@@ -18,7 +18,7 @@ esphome config lolin_s2_mini.yaml      # controllo
 esphome compile lolin_s2_mini.yaml     # compila
 make lolin_s2_mini USB_ADDRESS=/dev/ttyACM0   # carica via USB e apre i log
 ```
-(`lolin_s3_mini.yaml` e `esp32-s3-devkitc-1.yaml` per le altre schede: **non compilate in questa sessione**.)
+Altre schede: `esphome compile lolin_s3_mini.yaml` (S3 mini, lettore singolo, stesse funzioni del S2) e `esphome compile esp32-s3-devkitc-1.yaml` (DevKitC, 4 lettori con slot fissi, senza select "Target Slot"). Tutte e tre compilano (2026-11-28); nessuna provata su scheda.
 
 ## 4. Uso
 1. Avvicinare la bobina Bambu al PN532.
@@ -51,5 +51,6 @@ make lolin_s2_mini USB_ADDRESS=/dev/ttyACM0   # carica via USB e apre i log
 Leggere il tag con l'app m0h31h31 e scrivere un adesivo NTAG215 in formato OpenSpool.
 
 ## Storico modifiche
+- 2026-11-28 19:35 — v1.03: §3 aggiornato, compilate anche le due schede ESP32-S3. Prima: indicate come non compilate. Ora: compilano.
 - 2026-11-28 19:10 — v1.02: aggiunto il select "Target Slot" (§4) e aggiornati §5 e §7. Prima: invio sempre alla bobina esterna 255/254. Ora: bobina esterna o slot 1-4. Perché: uso con la BMCU.
 - 2026-11-28 18:25 — v1.01: creazione. Prima: nessun manuale. Ora: uso, compilazione, funzionamento, test, limiti. Perché: richiesta di tenere CONTEXT, CHANGELOG, MANUAL aggiornati.

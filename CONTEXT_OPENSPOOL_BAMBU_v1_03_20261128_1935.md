@@ -1,6 +1,6 @@
-# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.02)
-Versione: v1.02 — 2026-11-28 19:10 (Europe/Rome)
-Stato: lettura tag Bambu e scelta dello slot (bobina esterna o slot 1-4 BMCU) implementate nel firmware e compilate; decodifica e derivazione chiavi provate su PC con vettori noti; **nessuna prova ancora su hardware reale (ESP32 + PN532 + tag Bambu) né sulla A1+BMCU**.
+# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.03)
+Versione: v1.03 — 2026-11-28 19:35 (Europe/Rome)
+Stato: lettura tag Bambu e scelta dello slot (bobina esterna o slot 1-4 BMCU) implementate nel firmware e compilate per ESP32-S2 e ESP32-S3 (lolin_s3_mini, esp32-s3-devkitc-1); decodifica e derivazione chiavi provate su PC con vettori noti; **nessuna prova ancora su hardware reale (ESP32 + PN532 + tag Bambu) né sulla A1+BMCU**.
 
 Il file è completo e autosufficiente: si legge da solo, senza altri file e senza conoscere le conversazioni precedenti.
 
@@ -218,7 +218,32 @@ Errore incontrato e corretto: `current_option()` non esiste sul select di ESPHom
 7. Opzionale: salvare nel repo un test per `slot_to_ids` (oggi provata solo con prova ad hoc).
 (Sostituisce il §15 per i punti 3 e 5 del §15, che riguardavano gli slot: ora implementati ma non provati sull'hardware.)
 
+## 19. COMPILAZIONE ESP32-S3 — NOVITÀ v1.03 (2026-11-28)
+Richiesta: "Compila anche la versione per ESP32-S3". Compilate con ESPHome 2025.8.1, stato del ramo `ccr-45e183f0-11ftg7` dopo il commit `a63d0c5`:
+| Scheda | File | Esito | Flash | RAM | Tempo |
+|---|---|---|---|---|---|
+| ESP32-S2 (Lolin S2 mini) | `lolin_s2_mini.yaml` | OK (§17) | 1.224.625 B (66,7 %) | 37.232 B (11,4 %) | 32 s |
+| ESP32-S3 (Lolin S3 mini, 1 lettore) | `lolin_s3_mini.yaml` | OK | 1.254.138 B (68,3 %) | 39.916 B (12,2 %) | 97 s |
+| ESP32-S3 DevKitC-1 (4 lettori, `openspool-ams.yaml`) | `esp32-s3-devkitc-1.yaml` | OK | 1.268.918 B (69,2 %) | 40.324 B (12,3 %) | 97 s |
+Nessun errore di compilazione (il box "No such option: --ng" di esp-idf-size è il warning noto, non riguarda il codice). `esphome config` valido per entrambe.
+Cose da sapere:
+- `lolin_s3_mini.yaml` include `openspool-mini.yaml` → stesso percorso del lettore singolo: lettura Bambu + select "Target Slot" funzionano come sul S2.
+- `esp32-s3-devkitc-1.yaml` usa `openspool-ams.yaml` / `conf.d/pn532_rfid-ams.yaml` (4 lettori con slot fissi 0/0, 0/1, …): usa gli stessi componenti pn532/nfc locali, quindi anche lì i tag Bambu sono letti, ma `pn532_rfid-ams.yaml` **non è stato modificato né provato** e non usa il select "Target Slot" (ogni lettore ha il suo slot).
+- Compilare ≠ funzionare: nessuna delle due build è stata provata su scheda. I pin `lolin_s3_mini.yaml` hanno note `#TODO` degli autori su possibili conflitti con la PSRAM (GPIO34, GPIO36).
+- Restano fuori: `lolin_s2_mini.yaml` sul S2 già coperto; nessun'altra scheda esiste nel repo.
+
+## 20. PUNTI APERTI AGGIORNATI (v1.03)
+1. Hardware: l'utente ha il lettore? Quale scheda esatta (S2 mini, S3 mini o DevKitC)? Bloccante per le prove reali.
+2. Prova su tag Bambu reale (log `Bambu tag: ...`).
+3. Prova dello slot sulla A1+BMCU (ams_id 0 / tray_id 0-3 da confermare).
+4. LAN Mode + Developer Mode sulla A1.
+5. Verificare i pin della scheda scelta (note TODO PSRAM su `lolin_s3_mini.yaml`).
+6. Eventuale pull request verso spuder/OpenSpool (solo su richiesta).
+7. Opzionale: test salvato nel repo per `slot_to_ids`.
+(Sostituisce il §18: il punto 5 del §18 "compilare le altre schede" è chiuso.)
+
 ## STORICO MODIFICHE
+- 2026-11-28 19:35 — v1.03: aggiunte le sezioni 19-20 (compilazione S3). Prima (v1.02): compilata solo la S2. Ora: compilate anche lolin_s3_mini e esp32-s3-devkitc-1. Perché: richiesta dell'utente. Le sezioni 1-18 e la cronologia seguente sono quelle della v1.02, riportate per intero.
 - 2026-11-28 19:10 — v1.02: aggiunte le sezioni 17-18 (scelta slot BMCU). Prima (v1.01): il firmware inviava sempre alla bobina esterna 255/254. Ora: select "Target Slot" con bobina esterna o slot 1-4 (0/0-3). Perché: richiesta dell'utente per usare la BMCU. Le sezioni 1-16 e la cronologia seguente sono quelle della v1.01, riportate per intero.
 - 2026-11-28 18:25 — v1.01: aggiunte le sezioni 13-16 (lavoro svolto, decisioni, punti aperti aggiornati, trappole). Prima: v1.00 = ricerca conclusa, nessun codice. Ora: lettura Bambu implementata, compilata e provata su PC con vettori noti; confermate dal codice m0h31h31 la mappatura chiavi, il salt, il diametro float32/64 e il material ID nel blocco 1. Perché: passaggio dalla ricerca allo sviluppo. Le sezioni 1-12 sono quelle della v1.00, riportate per intero (sono invariati i punti 10.1, 10.5 e 10.6; il 10.2 e il 10.4 sono superati dai §13 e §15; il 10.3 è chiuso dal §13).
 - 2026-11-28 18:15 — v1.00: creazione del file. Prima: nessun documento. Ora: contesto utente, stato di OpenSpool, layout tag Bambu, derivazione chiavi, piano in 7 passi, codice Python di verifica, punti aperti. Perché: passare il lavoro a una sessione di codice.

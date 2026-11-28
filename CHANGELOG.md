@@ -1,6 +1,9 @@
 # CHANGELOG — OpenSpool fork con lettura tag Bambu Lab
-Versione documento: v1.02 — 2026-11-28 19:10 (Europe/Rome)
+Versione documento: v1.03 — 2026-11-28 19:35 (Europe/Rome)
 File cronologico: si aggiungono voci datate in cima, non si cancella nulla.
+
+## 2026-11-28 — v1.03 — Compilazione per ESP32-S3
+Nessuna modifica al codice. Compilate con ESPHome 2025.8.1: `lolin_s3_mini.yaml` OK (flash 1.254.138 B, 68,3 %; RAM 39.916 B, 12,2 %; 97 s) e `esp32-s3-devkitc-1.yaml` OK (flash 1.268.918 B, 69,2 %; RAM 40.324 B, 12,3 %; 97 s). Prima: compilata solo `lolin_s2_mini.yaml` (1.224.625 B). La DevKitC usa `openspool-ams.yaml` (4 lettori, slot fissi): legge i tag Bambu con gli stessi componenti ma `pn532_rfid-ams.yaml` non è stato modificato né provato e non usa il select "Target Slot". Nessuna scheda provata fisicamente. CONTEXT passato a v1.03.
 
 ## 2026-11-28 — v1.02 — Scelta dello slot per la BMCU
 Cosa è cambiato, perché, prima/dopo:
@@ -34,5 +37,6 @@ Rollback: `git revert` del commit; oppure rimettere i commenti `external_compone
 Nessun codice: contesto, layout dei tag Bambu, derivazione chiavi, piano (vedi CONTEXT, sezioni 1-12).
 
 ## Storico del documento
+- 2026-11-28 19:35 v1.03: aggiunta la voce sulla compilazione S3.
 - 2026-11-28 19:10 v1.02: aggiunta la voce sulla scelta dello slot.
 - 2026-11-28 18:25 v1.01: il file era vuoto (0 byte) nel fork; creato con le voci sopra.
