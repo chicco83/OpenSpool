@@ -146,8 +146,17 @@ namespace bambulabs
         print["nozzle_temp_max"] = uint16_t(doc_in["max_temp"]); // if not string or int, will fall back to 0
         print["tray_type"] = doc_in["type"];
         print["setting_id"] = "";
-        print["tray_info_idx"] = get_bambu_code(doc_in["type"], doc_in["brand"]);
-        // print["tray_sub_brands"] = doc_in["sub_brand"]; //TODO: support sub brands if needed
+        // 2026-11-28: prima versione (solo tabella):
+        // print["tray_info_idx"] = get_bambu_code(doc_in["type"], doc_in["brand"]);
+        // Ora: se il tag (es. tag Bambu originale) porta gia' il codice filamento, si usa quello
+        // (es. "GFA00"); altrimenti si ricade sulla tabella di mappatura.
+        std::string idx = doc_in["tray_info_idx"].is<const char *>() ? doc_in["tray_info_idx"].as<std::string>() : "";
+        if (idx.empty())
+            idx = get_bambu_code(doc_in["type"], doc_in["brand"]);
+        print["tray_info_idx"] = idx;
+        // 2026-11-28: sotto-marca (es. "PLA Basic") se presente nel tag
+        if (doc_in["sub_brand"].is<const char *>() && !doc_in["sub_brand"].as<std::string>().empty())
+            print["tray_sub_brands"] = doc_in["sub_brand"];
 
         std::string result;
         serializeJson(doc_out, result);

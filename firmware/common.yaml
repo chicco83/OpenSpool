@@ -91,12 +91,15 @@ esp32:
     # MBEDTLS_CERTIFICATE_BUNDLE: y
     # MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL: y
 
-    #TODO: uncomment when ready for bambu support
-    # external_components:
-    #   - source: 
-    #       type: local
-    #       path: components
-    #     components: [pn532, nfc]
+    # 2026-11-28: i componenti locali pn532 e nfc sono ora attivi (lettura tag Bambu).
+    # (vedi external_components a livello principale, piu' in basso)
+
+# 2026-11-28: componenti locali con il supporto ai tag Bambu Lab (MiFare Classic)
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [pn532, nfc]
 
 packages:
   version: !include conf.d/version.yaml

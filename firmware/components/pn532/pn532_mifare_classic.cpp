@@ -1,6 +1,7 @@
 #include <memory>
 
 #include "pn532.h"
+#include "bambu_tag.h"  // 2026-11-28: supporto tag Bambu Lab
 #include "esphome/core/log.h"
 
 namespace esphome {
@@ -8,7 +9,64 @@ namespace pn532 {
 
 static const char *const TAG = "pn532.mifare_classic";
 
+// 2026-11-28: lettura tag originali Bambu Lab (MiFare Classic 1k, chiavi derivate dall'UID).
+// Autentica solo i settori 0 e 1 (bastano per tipo, colore, temperature), legge i blocchi
+// 1, 2, 4, 5, 6 e li converte in un messaggio NDEF "application/json" in formato OpenSpool:
+// cosi' tutta la logica a valle (LED, MQTT verso la stampante) resta invariata.
+// Ritorna nullptr se il tag non e' un tag Bambu leggibile.
+std::unique_ptr<nfc::NfcTag> PN532::read_bambu_tag_(std::vector<uint8_t> &uid) {
+  uint8_t keys[bambu::SECTOR_COUNT][bambu::KEY_LEN];
+  if (!bambu::derive_keys_a(uid.data(), uid.size(), keys)) {
+    ESP_LOGE(TAG, "Bambu: derivazione chiavi fallita");
+    return nullptr;
+  }
+
+  std::vector<uint8_t> b1, b2, b4, b5, b6;
+  // Settore 0: blocchi 0-3. Autentica col blocco 0 della chiave del settore 0.
+  if (!this->auth_mifare_classic_block_(uid, 0, nfc::MIFARE_CMD_AUTH_A, keys[0])) {
+    ESP_LOGD(TAG, "Bambu: autenticazione settore 0 fallita (non e' un tag Bambu)");
+    return nullptr;
+  }
+  if (!this->read_mifare_classic_block_(1, b1) || !this->read_mifare_classic_block_(2, b2)) {
+    ESP_LOGW(TAG, "Bambu: lettura blocchi 1/2 fallita");
+    return nullptr;
+  }
+  // Settore 1: blocchi 4-7.
+  if (!this->auth_mifare_classic_block_(uid, 4, nfc::MIFARE_CMD_AUTH_A, keys[1])) {
+    ESP_LOGW(TAG, "Bambu: autenticazione settore 1 fallita");
+    return nullptr;
+  }
+  if (!this->read_mifare_classic_block_(4, b4) || !this->read_mifare_classic_block_(5, b5) ||
+      !this->read_mifare_classic_block_(6, b6)) {
+    ESP_LOGW(TAG, "Bambu: lettura blocchi 4/5/6 fallita");
+    return nullptr;
+  }
+  if (b1.size() < 16 || b2.size() < 16 || b4.size() < 16 || b5.size() < 16 || b6.size() < 16)
+    return nullptr;
+
+  bambu::BambuTag bt;
+  if (!bambu::parse_blocks(b1.data(), b2.data(), b4.data(), b5.data(), b6.data(), bt)) {
+    ESP_LOGW(TAG, "Bambu: contenuto del tag non valido");
+    return nullptr;
+  }
+  std::string json = bambu::to_openspool_json(bt);
+  ESP_LOGI(TAG, "Bambu tag: %s (%s) id=%s peso=%ug diametro=%.2fmm", bt.type.c_str(), bt.detailed_type.c_str(),
+           bt.material_id.c_str(), (unsigned) bt.weight_g, bt.diameter_mm);
+
+  auto message = make_unique<nfc::NdefMessage>();
+  auto record = make_unique<nfc::NdefRecord>();
+  record->set_tnf(nfc::TNF_MIME_MEDIA);
+  record->set_type("application/json");
+  record->set_payload(json);
+  message->add_record(std::move(record));
+  return make_unique<nfc::NfcTag>(uid, nfc::MIFARE_CLASSIC, std::move(message));
+}
+
 std::unique_ptr<nfc::NfcTag> PN532::read_mifare_classic_tag_(std::vector<uint8_t> &uid) {
+  // 2026-11-28: prima prova come tag Bambu Lab; se non lo e', prosegue col vecchio percorso NDEF.
+  if (auto bambu_tag = this->read_bambu_tag_(uid)) {
+    return bambu_tag;
+  }
   uint8_t current_block = 4;
   uint8_t message_start_index = 0;
   uint32_t message_length = 0;

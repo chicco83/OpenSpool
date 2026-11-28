@@ -1,0 +1,201 @@
+# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.01)
+Versione: v1.01 — 2026-11-28 18:25 (Europe/Rome)
+Stato: lettura tag Bambu implementata nel firmware e compilata; decodifica e derivazione chiavi provate su PC con vettori noti; **nessuna prova ancora su hardware reale (ESP32 + PN532 + tag Bambu) né sulla A1+BMCU**.
+
+Il file è completo e autosufficiente: si legge da solo, senza altri file e senza conoscere le conversazioni precedenti.
+
+---
+
+## 1. OBIETTIVO
+Far leggere al lettore RFID del progetto OpenSpool (ESP32 + PN532) anche i tag **originali Bambu Lab** (MiFare Classic 1k), in modo che tipo di filamento, colore e temperature arrivino alla stampante senza dover scrivere un tag OpenSpool per ogni bobina.
+
+## 2. SITUAZIONE DELL'UTENTE (fatti dichiarati)
+- Stampante: Bambu Lab **A1** con una **BMCU** (clone di AMS Lite, scheda ZWZ). **Non ha un AMS originale.**
+- La BMCU non ha un lettore RFID proprio: tipo e colore del filamento oggi si impostano a mano.
+- Compra **filamenti Bambu originali**, quindi ha già i tag Bambu su ogni bobina.
+- Con la BMCU la **firma RSA dei tag non viene verificata da nessuno**: non serve né copiarla né simularla. Basta leggere i dati in chiaro.
+- Non è ancora confermato se l'utente abbia già costruito o comprato il lettore OpenSpool Mini (ESP32 + PN532). Va chiesto come primo punto.
+
+## 3. STATO VERIFICATO DEL PROGETTO OPENSPOOL (ricerca del 2026-11-28)
+- Repo principale: `github.com/spuder/OpenSpool` (565 commit, badge firmware `openspool-1.21.2`, 44 issue aperte, 12 pull request, 791 stelle). La pagina non mostra le date degli ultimi commit, quindi l'attività dopo il 2025 **non è confermabile da lì**.
+- Tabella protocolli del progetto:
+  - OpenSpool (NTAG215/216, record NDEF JSON): lettura sì, scrittura sì.
+  - Bambu (MiFare Classic 1k): lettura **"in progress"**, scrittura no.
+  - OpenTag (NTAG216): in progress.
+- Il lettore, oggi, legge **solo** tag OpenSpool. Il blocco sui tag Bambu è di sviluppo software, non di hardware: il PN532 a 13,56 MHz legge MiFare Classic.
+- Il firmware è basato su ESPHome (scheda ESP32-S2 + PN532, striscia LED). I sorgenti della cartella `firmware` non erano leggibili da GitHub (robots.txt): **struttura del firmware ancora da ispezionare**.
+- Con le stampanti Bambu con firmware 1.08.05 o successivo, OpenSpool richiede **LAN Mode + Developer Mode** (comunica via MQTT). Su A1 aggiornato è un requisito da attivare, a costo di perdere il cloud Bambu.
+- Non confermato: se OpenSpool sappia indirizzare gli slot di una BMCU (potrebbe sincronizzare solo la bobina esterna, oppure gli slot se la BMCU si presenta come AMS Lite). Da testare.
+- Progetti collegati trovati:
+  - `github.com/m0h31h31/3DPrint-Filament-RFID-Tool`: app Android (9.0+, NFC con MiFare Classic) che legge i tag Bambu (tipo, colore, peso, temperature), esporta blocchi e chiavi, scrive su tag vuoti FUID/CUID. Non scrive su tag Bambu originali. Data ultimo aggiornamento non visibile (202 commit).
+  - `github.com/drndos/openspoolman`: funzione simile a OpenSpool solo con telefono, server e SpoolMan. v0.3.0 del 2025-12-23.
+  - `github.com/maziggy/spoolbuddy`: NFC + peso bobina per Bambu. Pagina non aperta (errore), formati tag supportati **non verificati**.
+  - SimplyPrint scrive tag in formato OpenSpool.
+  - Bambu-Research-Group/RFID-Tag-Guide: documentazione di riferimento sui tag Bambu.
+
+## 4. COME SONO FATTI I TAG BAMBU (fonte: Bambu-Research-Group/RFID-Tag-Guide)
+Tag MiFare Classic 1k, 16 settori da 4 blocchi da 16 byte. I numeri sono little-endian.
+
+| Dato | Settore | Blocco assoluto | Offset | Lunghezza | Tipo |
+|---|---|---|---|---|---|
+| Tipo materiale | 0 | 2 | 0 | 16 | testo |
+| Tipo dettagliato (es. "PLA Basic") | 1 | 4 | 0 | 16 | testo |
+| Colore RGBA | 1 | 5 | 0 | 4 | 4 byte RGBA |
+| Peso bobina (g) | 1 | 5 | 4 | 2 | uint16 LE |
+| Diametro filamento (mm) | 1 | 5 | 8 | 4 (la fonte dice 8: **non verificato**) | float LE |
+| Temperatura asciugatura (°C) | 1 | 6 | 0 | 2 | uint16 LE |
+| Tempo asciugatura (h) | 1 | 6 | 2 | 2 | uint16 LE |
+| Tipo temperatura piatto | 1 | 6 | 4 | 2 | uint16 LE, significato ignoto |
+| Temperatura piatto (°C) | 1 | 6 | 6 | 2 | uint16 LE |
+| Temperatura hotend massima (°C) | 1 | 6 | 8 | 2 | uint16 LE |
+| Temperatura hotend minima (°C) | 1 | 6 | 10 | 2 | uint16 LE |
+| Tray UID | 2 | 9 | 0 | 16 | testo |
+| Data/ora produzione | 3 | 12 | 0 | 16 | ASCII `anno_mese_giorno_ora_minuto` |
+
+Altri fatti:
+- Il blocco 3 di ogni settore (blocchi 3, 7, 11 … 63) è il trailer con le chiavi: Key A byte 0-5, access bits byte 6-9, Key B byte 10-15.
+- Tutti i tag Bambu usano access bits `87 87 87 69` e Key B sempre a zero.
+- Settori 4-9 quasi vuoti; settori 10-15 contengono la firma RSA-2048 (non serve leggerli).
+- **Per il nostro scopo bastano i settori 0 e 1** (blocchi 2, 4, 5, 6), più l'UID.
+
+## 5. DERIVAZIONE DELLE CHIAVI (fonte: `deriveKeys.py` del RFID-Tag-Guide)
+- Algoritmo: **HKDF con SHA-256** (libreria Cryptodome).
+- Input (IKM): l'**UID** del tag.
+- Salt (hex): `9a759cf2c4f7caff222cb9769b41bc96` (nello script la variabile si chiama `master`, ma è passata come salt).
+- Info/context: `b"RFID-A\0"` (cioè `52 46 49 44 2D 41 00`).
+- Output: **96 byte = 16 chiavi A da 6 byte**, consecutive. La chiave i-esima si usa per il settore i-esimo (**ipotesi: ordine sequenziale, non ancora verificata sul codice del tool né su un tag reale**).
+- Chiamata originale: `HKDF(uid, 6, master, SHA256, 16, context=b"RFID-A\0")`.
+
+## 6. PIANO (un passo alla volta)
+1. **Verificare l'hardware**: l'utente ha già il lettore OpenSpool Mini (ESP32 + PN532)? Quale scheda esatta?
+2. **Test di lettura isolato** (prima di toccare OpenSpool): sketch minimo ESP32 + PN532 che legge l'UID di un tag Bambu, calcola le chiavi, autentica i settori 0 e 1 e stampa su seriale tipo, colore, temperature. Obiettivo: confermare la mappatura chiave→settore.
+3. **Ispezionare il firmware OpenSpool** (`firmware/openspool-mini.yaml` e componenti): capire dove avviene la lettura NFC e dove si costruisce il messaggio MQTT.
+4. **Innestare la lettura Bambu** nel firmware (componente personalizzato in C++ per ESPHome o fork): tradurre i campi del tag nel formato che OpenSpool già invia alla stampante.
+5. **Test sulla A1 + BMCU**: verificare se tipo e colore arrivano agli slot oppure solo alla bobina esterna. Attivare LAN Mode e Developer Mode.
+6. Se funziona: valutare una pull request al progetto OpenSpool (il supporto Bambu risulta "in progress").
+7. Creare nel progetto i documenti richiesti dalle preferenze di lavoro: CLAUDE.md, CONTEXT, CHANGELOG, MANUAL.
+
+## 7. DECISIONI PRESE
+- 2026-11-28: l'utente ha deciso di **sviluppare il supporto ai tag Bambu in proprio** invece di aspettare il progetto. Motivo: compra solo bobine Bambu originali e vuole evitare di scrivere un tag OpenSpool per ogni bobina.
+- 2026-11-28: **non si copia né si simula la firma RSA**, perché la BMCU non la controlla.
+
+## 8. ALTERNATIVA IMMEDIATA (se lo sviluppo si blocca)
+Per ogni bobina Bambu: leggere una volta il tag originale con l'app m0h31h31 (o con lo script del punto 9), poi scrivere un adesivo NTAG215 in formato OpenSpool con gli stessi dati e incollarlo sulla bobina. Funziona subito, ma è un lavoro manuale per bobina.
+
+## 9. CODICE — derivazione chiavi in Python (strumento di verifica)
+Versione 1.00 — 2026-11-28. Solo standard library. Serve a calcolare le 16 chiavi di un UID e a confrontarle con quelle lette da un'app o da un Proxmark. Verificato il 2026-11-28: su un UID di prova (`04A1B2C3`) le 16 chiavi coincidono con quelle prodotte dalla libreria Cryptodome `HKDF(uid, 6, salt, SHA256, 16, context=b"RFID-A\0")` (prima chiave `2235AEC2322C`, seconda `BF605B2807A0`). **Non provato su un tag reale.**
+
+```python
+# derive_bambu_keys.py — v1.00 — 2026-11-28
+# Deriva le 16 chiavi A (6 byte ciascuna) di un tag Bambu Lab dal suo UID.
+# Algoritmo: HKDF-SHA256, come in deriveKeys.py del Bambu-Research-Group.
+import hmac
+import hashlib
+import sys
+
+# Salt fisso (nello script originale la variabile si chiama "master")
+SALT = bytes.fromhex("9a759cf2c4f7caff222cb9769b41bc96")
+# Info string: "RFID-A" seguito da un byte nullo
+INFO = b"RFID-A\x00"
+
+
+def hkdf_sha256(ikm: bytes, salt: bytes, info: bytes, length: int) -> bytes:
+    # Fase "extract": PRK = HMAC(salt, ikm)
+    prk = hmac.new(salt, ikm, hashlib.sha256).digest()
+    # Fase "expand": T(i) = HMAC(PRK, T(i-1) + info + contatore)
+    okm = b""
+    t = b""
+    i = 1
+    while len(okm) < length:
+        t = hmac.new(prk, t + info + bytes([i]), hashlib.sha256).digest()
+        okm += t
+        i += 1
+    return okm[:length]
+
+
+def derive_keys(uid: bytes) -> list:
+    # 96 byte totali = 16 chiavi da 6 byte, in ordine di settore (ipotesi)
+    okm = hkdf_sha256(uid, SALT, INFO, 96)
+    return [okm[i * 6:(i + 1) * 6] for i in range(16)]
+
+
+if __name__ == "__main__":
+    # Uso: python derive_bambu_keys.py 04A1B2C3  (UID in esadecimale)
+    uid = bytes.fromhex(sys.argv[1])
+    for n, key in enumerate(derive_keys(uid)):
+        print(f"settore {n:2d}: {key.hex().upper()}")
+```
+
+Per ESP32 la stessa logica (HKDF-SHA256) è disponibile in mbedTLS (`mbedtls_hkdf`), già inclusa nel framework ESP-IDF.
+
+## 10. PUNTI APERTI
+1. Esiste già il lettore OpenSpool Mini costruito? Quale scheda?
+2. Mappatura chiave→settore da confermare su un tag reale.
+3. Lunghezza del campo "diametro" (4 o 8 byte) da verificare.
+4. Struttura del firmware OpenSpool da ispezionare (sorgenti non leggibili da GitHub via web; clonare il repo in locale).
+5. Comportamento di OpenSpool con gli slot della BMCU: da testare.
+6. Data dell'ultima attività reale del repo spuder/OpenSpool (guardare la pagina dei commit dal browser).
+
+## 11. TRAPPOLE NOTE
+- Con firmware Bambu 1.08.05+ senza LAN Mode + Developer Mode OpenSpool non comunica con la stampante.
+- Le app Android leggono i tag Bambu solo se il telefono supporta MiFare Classic: alcuni telefoni rilevano il tag ma non lo leggono.
+- I tag Bambu originali non si possono riscrivere/clonare in modo valido per un AMS originale; ma la BMCU non controlla la firma.
+
+## 12. FONTI
+- https://github.com/spuder/OpenSpool
+- https://github.com/RobThree/OpenSpool (fork)
+- https://github.com/Bambu-Research-Group/RFID-Tag-Guide (file BambuLabRfid.md e deriveKeys.py)
+- https://github.com/m0h31h31/3DPrint-Filament-RFID-Tool
+- https://github.com/drndos/openspoolman
+- https://github.com/maziggy/spoolbuddy
+- https://devices.esphome.io/devices/OpenSpool
+- https://www.tindie.com/products/spuder/openspool-mini/
+- https://help.simplyprint.io/en/article/openspool-nfc-standard-in-simplyprint-14b7ljb/
+
+---
+
+## 13. LAVORO SVOLTO NELLA SESSIONE DI CODICE (2026-11-28) — NOVITÀ v1.01
+Fatti verificati leggendo il codice (non il racconto di sessioni precedenti):
+- **Repo `chicco83/OpenSpool`** = fork di spuder/OpenSpool, ultimo commit originale `c060a06`. Firmware ESPHome in `firmware/`: `common.yaml` + `conf.d/*.yaml` + componenti locali `components/pn532` e `components/nfc` (copia modificata dei componenti ESPHome). Schede: `lolin_s2_mini.yaml` (ESP32-S2), `lolin_s3_mini.yaml`, `esp32-s3-devkitc-1.yaml`.
+- Punto di lettura NFC: `conf.d/pn532_rfid-solo.yaml`, trigger `on_tag`: cerca un record NDEF `application/json` con `"protocol":"openspool"`, accende LED verde/rosso e pubblica via MQTT `device/<seriale>/request` il payload `ams_filament_setting` costruito da `bambulabs::generate_mqtt_payload(json, 255, 254)` in `firmware/bambu.h`. **ams_id 255 / tray_id 254 = bobina ESTERNA**: oggi il firmware non indirizza gli slot di un AMS/BMCU (punto aperto n. 5 invariato).
+- Il codice era già predisposto: `common.yaml` aveva `CONFIG_MBEDTLS_HKDF_C: y` ("Needed for bambu KDF") e un blocco `external_components` commentato con `#TODO: uncomment when ready for bambu support`.
+- **Codice di riferimento m0h31h31/3DPrint-Filament-RFID-Tool** (clone `675832e`, 2026-10-29), file `NfcTagReader.kt` e `NfcTagProcessor.kt`. Conferme: (a) salt HKDF identico a quello del RFID-Tag-Guide (`9a759cf2c4f7caff222cb9769b41bc96`); (b) info `"RFID-A\0"`; (c) **mappatura chiave→settore sequenziale confermata** (chiave i-esima = byte [6i, 6i+6) dell'output, per il settore i) — ora supportata da due fonti indipendenti, ma ancora non provata su un tag reale con il nostro PN532; (d) **diametro: float32 LE se i byte 12-15 del blocco 5 sono zero, altrimenti float64 LE** (chiude il punto aperto n. 3); (e) **blocco 1 = 8 byte material variant id (es. `A00-K0`) + 8 byte material ID (es. `GFA00`)**: il material ID è esattamente il `tray_info_idx` che la stampante vuole, quindi non serve più indovinarlo dalla tabella tipo/marca; (f) l'app deriva anche le chiavi B (info `"RFID-B\0"`) — questo contraddice l'appunto "Key B sempre a zero" del §4: per la sola lettura usiamo solo le chiavi A e il punto non influisce.
+- **Strumenti**: ESPHome **2025.8.1** (stessa versione della CI, `.github/workflows/esphome.yaml`) installato in un virtualenv Python 3.12 (`/tmp/claude-0/esp`, non nel repo; con Python 3.13 `pip install esphome` fallisce su `crcmod`). Compilazione di base di `lolin_s2_mini.yaml` OK (165 s la prima volta, flash 66,5 %, RAM 11,4 %).
+
+Cosa è stato implementato (file modificati/creati, tutti in `firmware/`):
+1. `components/pn532/bambu_tag.h` (NUOVO, v1.00): derivazione delle 16 chiavi A con `mbedtls_hkdf` (SHA-256), decodifica dei blocchi 1, 2, 4, 5, 6 in una struttura `BambuTag`, validazione di sanità (tipo non vuoto; hotend max tra 100 e 400 °C, hotend min tra 100 e max), conversione in JSON OpenSpool: `{"version":"1.0","protocol":"openspool","color_hex":"RRGGBBAA","type":"PLA","min_temp":190,"max_temp":230,"brand":"Bambu","tray_info_idx":"GFA00","sub_brand":"PLA Basic","source":"bambu_rfid"}`. Solo logica pura: si prova anche su PC.
+2. `components/pn532/pn532_mifare_classic.cpp` + `pn532.h`: nuova `PN532::read_bambu_tag_()`: autentica il settore 0 con la chiave A[0] (blocco 0), legge i blocchi 1 e 2, autentica il settore 1 con la chiave A[1] (blocco 4), legge i blocchi 4, 5, 6; poi costruisce un tag con un record NDEF `application/json` contenente il JSON sopra. `read_mifare_classic_tag_()` la prova per prima; se non è un tag Bambu (autenticazione fallita) prosegue col vecchio percorso NDEF (lasciato invariato). **Idea chiave**: poiché il tag Bambu viene "travestito" da tag OpenSpool, tutto il resto (`on_tag` in `pn532_rfid-solo.yaml`, LED, MQTT) funziona senza modifiche.
+3. `bambu.h`: `generate_mqtt_payload` ora usa `tray_info_idx` dal JSON se presente (altrimenti la tabella come prima; la riga precedente è lasciata come commento datato) e aggiunge `tray_sub_brands` se il JSON ha `sub_brand`.
+4. `common.yaml`: abilitato `external_components` (source local, path `components`, components `[pn532, nfc]`) a livello principale (il blocco commentato originale era annidato sotto `esp32:` e quindi non avrebbe funzionato).
+5. `test/bambu_tag_test.cpp`, `test/mbedtls_host_config.h`, `test/run_host_test.sh` (NUOVI): test su PC.
+
+Risultati misurati:
+- Compilazione `lolin_s2_mini.yaml` con le modifiche: OK in 32 s; flash 66,7 % (1.224.157 byte contro 1.220.897 di prima: **+3.260 byte**); RAM 11,4 % invariata; la stringa `Bambu tag:` è presente nel binario (componenti locali davvero usati). Il box "Error: No such option: --ng" nel log è un warning di `esp-idf-size` presente anche nella build di base, non riguarda il codice.
+- Test su PC (`sh firmware/test/run_host_test.sh`, mbedTLS dell'ESP-IDF): **TUTTI OK**. Verifica: per UID `04A1B2C3` chiave settore 0 = `2235AEC2322C` e settore 1 = `BF605B2807A0` (coincidono con Cryptodome HKDF); parsing di blocchi sintetici (PLA Basic, colore FF6A13FF, 1000 g, 1,75 mm, hotend 190-230, piatto 55); diametro float32 e float64; blocchi a zero rifiutati.
+- Il test usa blocchi **sintetici scritti da noi seguendo il layout**: dimostra la coerenza interna del codice, **non** che un tag Bambu vero abbia quel contenuto.
+
+## 14. DECISIONI PRESE IN QUESTA SESSIONE
+- 2026-11-28: integrare la lettura Bambu **dentro i componenti locali pn532** (non come lambda YAML) perché richiede autenticazioni MiFare con chiavi calcolate, impossibili da esprimere nel YAML. Perché: l'API di autenticazione è privata in `PN532`.
+- 2026-11-28: **tradurre il tag Bambu in un NDEF JSON OpenSpool sintetico** invece di modificare `pn532_rfid-solo.yaml`. Perché: zero modifiche alla logica già collaudata a valle, e lo stesso JSON compare in "NFC Raw Data" nella web UI, utile per il debug.
+- 2026-11-28: usare `tray_info_idx` letto dal tag (blocco 1) e non la tabella di mappatura. Perché: è il valore autentico scelto da Bambu.
+- 2026-11-28: nessun codice di scrittura verso tag Bambu; la firma RSA non viene letta né simulata (invariato).
+
+## 15. PUNTI APERTI AGGIORNATI (v1.01)
+1. **Hardware**: l'utente ha già il lettore (ESP32 + PN532)? Quale scheda? (invariato, bloccante per la prova reale).
+2. **Prova su tag reale**: flashare, passare una bobina Bambu e controllare nel log `Bambu tag: ...` e in "NFC Raw Data". Se l'autenticazione del settore 0 fallisce: verificare ordine dei byte dell'UID (4 byte), collegamento SPI/I2C del PN532 e se l'app m0h31h31 sul telefono legge lo stesso tag.
+3. Comportamento con gli **slot della BMCU**: il firmware invia ams_id 255 / tray_id 254 (bobina esterna). Per la BMCU servono ams_id 0 e tray_id 0-3 (da verificare sulla stampante) e un modo per scegliere lo slot (es. 4 lettori come `openspool-ams.yaml`, oppure un selettore). Non fatto.
+4. Con firmware A1 recente servono **LAN Mode + Developer Mode** (invariato).
+5. Il firmware ricompilato per ESP32-S3 (`lolin_s3_mini.yaml`, `esp32-s3-devkitc-1.yaml`) e per `openspool-ams.yaml` non è stato compilato in questa sessione (solo `lolin_s2_mini.yaml`); `pn532_rfid-ams.yaml` (multi-lettore) non è stato modificato né provato.
+6. Valutare una pull request verso spuder/OpenSpool (non creata: serve richiesta esplicita).
+7. Data dell'ultima attività reale del repo spuder/OpenSpool (invariato).
+8. Eventuale lettura di colori multipli (blocco 16 nell'app m0h31h31, marker 0x0002) e della data di produzione: non implementate, non servono alla BMCU.
+
+## 16. TRAPPOLE NOTE AGGIUNTIVE (v1.01)
+- Con Python 3.13 `pip install esphome` fallisce (crcmod): usare Python 3.12 (`uv venv -p 3.12`).
+- Dopo un'autenticazione fallita un tag MiFare va riselezionato: per questo `read_bambu_tag_` è provata per prima ma, se fallisce, il vecchio percorso NDEF su MiFare Classic può fallire a sua volta nella stessa scansione (irrilevante per OpenSpool, che usa NTAG; si riprova alla scansione dopo).
+- `lolin_s2_mini.yaml` fissa `wifi.output_power: 10` per evitare reset durante le operazioni PN532.
+- Il test su PC dipende dalle sorgenti mbedTLS scaricate da PlatformIO dopo la prima compilazione ESPHome.
+
+## STORICO MODIFICHE
+- 2026-11-28 18:25 — v1.01: aggiunte le sezioni 13-16 (lavoro svolto, decisioni, punti aperti aggiornati, trappole). Prima: v1.00 = ricerca conclusa, nessun codice. Ora: lettura Bambu implementata, compilata e provata su PC con vettori noti; confermate dal codice m0h31h31 la mappatura chiavi, il salt, il diametro float32/64 e il material ID nel blocco 1. Perché: passaggio dalla ricerca allo sviluppo. Le sezioni 1-12 sono quelle della v1.00, riportate per intero (sono invariati i punti 10.1, 10.5 e 10.6; il 10.2 e il 10.4 sono superati dai §13 e §15; il 10.3 è chiuso dal §13).
+- 2026-11-28 18:15 — v1.00: creazione del file. Prima: nessun documento. Ora: contesto utente, stato di OpenSpool, layout tag Bambu, derivazione chiavi, piano in 7 passi, codice Python di verifica, punti aperti. Perché: passare il lavoro a una sessione di codice.
