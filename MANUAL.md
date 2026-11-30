@@ -1,5 +1,5 @@
 # MANUAL — OpenSpool con lettura tag Bambu Lab
-Versione: v1.03 — 2026-11-28 19:35 (Europe/Rome)
+Versione: v1.04 — 2026-11-30 12:44 (Europe/Rome)
 Stato: lettura tag Bambu e scelta dello slot implementate e compilate, **non ancora provate su hardware reale**.
 
 ## 1. A cosa serve
@@ -20,6 +20,25 @@ make lolin_s2_mini USB_ADDRESS=/dev/ttyACM0   # carica via USB e apre i log
 ```
 Altre schede: `esphome compile lolin_s3_mini.yaml` (S3 mini, lettore singolo, stesse funzioni del S2) e `esphome compile esp32-s3-devkitc-1.yaml` (DevKitC, 4 lettori con slot fissi, senza select "Target Slot"). Tutte e tre compilano (2026-11-28); nessuna provata su scheda.
 
+## 3b. Usare un lettore RC522 invece del PN532
+Il RC522 si usa con le schede `lolin_s2_mini_rc522.yaml` (ESP32-S2 mini) o `lolin_s3_mini_rc522.yaml` (ESP32-S3 mini):
+```
+cd firmware
+esphome compile lolin_s2_mini_rc522.yaml     # oppure lolin_s3_mini_rc522.yaml
+```
+Cablaggio (alimentazione 3,3 V, mai 5 V):
+| RC522 | S2 mini | S3 mini |
+|---|---|---|
+| SDA (SS) | GPIO34 | GPIO34 |
+| SCK | GPIO36 | GPIO38 |
+| MOSI | GPIO35 | GPIO36 |
+| MISO | GPIO37 | GPIO44 |
+| 3.3V | 3V3 | 3V3 |
+| GND | GND | GND |
+| RST | 3V3 (reset software) oppure un GPIO + `reset_pin:` in `conf.d/rc522_rfid-solo.yaml` | idem |
+| IRQ | non collegato | non collegato |
+Funzioni identiche al PN532 per la lettura (tag Bambu e tag NTAG OpenSpool, select "Target Slot", MQTT). Differenze: solo lettura (niente pulsante "Write NFC"), il campo del RC522 è corto (avvicinare il tag a circa 3 cm), un solo tag alla volta. All'avvio il log deve dire `RC522 trovato, VersionReg=0x92` (valori validi 0x91, 0x92, 0x88); se dice `RC522 non risponde` controllare cablaggio e alimentazione. Non ancora provato su hardware.
+
 ## 4. Uso
 1. Avvicinare la bobina Bambu al PN532.
 2. Nei log compare `Bambu tag: PLA (PLA Basic) id=GFA00 peso=1000g diametro=1.75mm`.
@@ -32,10 +51,11 @@ Altre schede: `esphome compile lolin_s3_mini.yaml` (S3 mini, lettore singolo, st
 5. Tag non Bambu (NTAG OpenSpool) funzionano come prima.
 
 ## 5. Come funziona (per chi modifica)
-- `firmware/components/pn532/bambu_tag.h`: HKDF-SHA256 dall'UID → 16 chiavi A (6 byte; chiave del settore i = byte [6i, 6i+6)); decodifica dei blocchi: 1 = variant id (8 byte) + material id (8 byte), 2 = tipo, 4 = tipo dettagliato, 5 = colore RGBA (4) + peso g (2, LE) + diametro (da byte 8: float32 se i byte 12-15 sono zero, altrimenti float64), 6 = asciugatura °C (0-1), ore (2-3), tipo piatto (4-5), piatto °C (6-7), hotend MAX (8-9), hotend MIN (10-11).
+- `firmware/components/nfc/bambu_tag.h` (condiviso PN532/RC522): HKDF-SHA256 dall'UID → 16 chiavi A (6 byte; chiave del settore i = byte [6i, 6i+6)); decodifica dei blocchi: 1 = variant id (8 byte) + material id (8 byte), 2 = tipo, 4 = tipo dettagliato, 5 = colore RGBA (4) + peso g (2, LE) + diametro (da byte 8: float32 se i byte 12-15 sono zero, altrimenti float64), 6 = asciugatura °C (0-1), ore (2-3), tipo piatto (4-5), piatto °C (6-7), hotend MAX (8-9), hotend MIN (10-11).
 - `pn532_mifare_classic.cpp`: `read_bambu_tag_()` autentica i settori 0 e 1 e legge i blocchi; il risultato è un NDEF `application/json` sintetico, così `conf.d/pn532_rfid-solo.yaml` non cambia.
 - `bambu.h`: usa `tray_info_idx` del tag (altrimenti la tabella) e `tray_sub_brands`; `slot_to_ids()` traduce il select "Target Slot" in ams_id/tray_id.
-- `common.yaml`: `external_components` locali `pn532` e `nfc`.
+- `common_base.yaml`: parte comune e `external_components` locali `pn532`, `nfc`, `rc522_nfc`; `common.yaml` = base + PN532, `common_rc522.yaml` = base + RC522.
+- `components/rc522_nfc/`: driver MFRC522 (SPI) con gli stessi eventi `on_tag`/`on_tag_removed` del pn532; usa `components/nfc/bambu_tag.h` per i tag Bambu.
 
 ## 6. Test su PC
 `sh firmware/test/run_host_test.sh` (dopo una prima compilazione ESPHome, che scarica mbedTLS). Atteso: `TUTTI OK`. Il test usa blocchi sintetici: non sostituisce la prova con un tag vero.
@@ -51,6 +71,7 @@ Altre schede: `esphome compile lolin_s3_mini.yaml` (S3 mini, lettore singolo, st
 Leggere il tag con l'app m0h31h31 e scrivere un adesivo NTAG215 in formato OpenSpool.
 
 ## Storico modifiche
+- 2026-11-30 12:44 — v1.04: aggiunta la sezione 3b (RC522) e aggiornato §5. Prima: solo PN532. Ora: anche RC522 (sola lettura). `bambu_tag.h` spostato in `components/nfc/`.
 - 2026-11-28 19:35 — v1.03: §3 aggiornato, compilate anche le due schede ESP32-S3. Prima: indicate come non compilate. Ora: compilano.
 - 2026-11-28 19:10 — v1.02: aggiunto il select "Target Slot" (§4) e aggiornati §5 e §7. Prima: invio sempre alla bobina esterna 255/254. Ora: bobina esterna o slot 1-4. Perché: uso con la BMCU.
 - 2026-11-28 18:25 — v1.01: creazione. Prima: nessun manuale. Ora: uso, compilazione, funzionamento, test, limiti. Perché: richiesta di tenere CONTEXT, CHANGELOG, MANUAL aggiornati.

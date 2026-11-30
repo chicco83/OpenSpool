@@ -1,6 +1,17 @@
 # CHANGELOG — OpenSpool fork con lettura tag Bambu Lab
-Versione documento: v1.03 — 2026-11-28 19:35 (Europe/Rome)
+Versione documento: v1.04 — 2026-11-30 12:44 (Europe/Rome)
 File cronologico: si aggiungono voci datate in cima, non si cancella nulla.
+
+## 2026-11-30 — v1.04 — Supporto al lettore RC522 (MFRC522)
+Cosa è cambiato, perché, prima/dopo:
+1. NUOVO `firmware/components/rc522_nfc/` (v1.00): driver MFRC522 via SPI (reset/init, WUPA, anticollisione a cascata, CRC_A, MFAuthent, READ, HLTA), lettura tag Bambu (MiFare Classic) e NTAG con NDEF; eventi `on_tag`/`on_tag_removed` con la stessa firma del pn532. Prima: solo PN532 (il RC522 non è compatibile con il componente pn532 e il componente `rc522` di ESPHome legge solo l'UID). Ora: si può usare un RC522.
+2. `firmware/components/pn532/bambu_tag.h` → `firmware/components/nfc/bambu_tag.h` (v1.01), namespace `esphome::pn532::bambu` → `esphome::nfc::bambu`; aggiornati `pn532_mifare_classic.cpp`, `test/bambu_tag_test.cpp`, `test/run_host_test.sh`. Perché: condividerlo tra i due lettori.
+3. `firmware/common.yaml` diviso: `common_base.yaml` (parte comune, `external_components: [pn532, nfc, rc522_nfc]`), `common.yaml` (base + pn532, come prima), `common_rc522.yaml` (base + rc522), `openspool-mini-rc522.yaml`. Perché: evitare di duplicare oltre 100 righe.
+4. NUOVI `firmware/conf.d/rc522_rfid-solo.yaml` (derivato da `pn532_rfid-solo.yaml`, senza pulsante "Write NFC", 1 MHz, 500 ms), `lolin_s2_mini_rc522.yaml`, `lolin_s3_mini_rc522.yaml`.
+Misure (ESPHome 2025.8.1): S2 RC522 flash 1.213.081 B (66,1 %), RAM 37.168 B; S3 RC522 flash 1.239.982 B (67,6 %), RAM 39.684 B. Regressione PN532: S2 1.224.629 B (prima 1.224.625), S3 mini 1.254.134 B (prima 1.254.138), DevKitC 1.269.074 B (prima 1.268.918): tutte compilano. Test su PC di `bambu_tag.h`: TUTTI OK.
+Non provato: nessun RC522 né tag reali; driver scritto a memoria da datasheet/libreria Arduino MFRC522, senza simulazione del chip. Sola lettura (niente scrittura tag). Nessuna variante RC522 della DevKitC a 4 lettori.
+Rollback: `git revert` del commit; le build PN532 non dipendono dal nuovo componente.
+Documenti: CONTEXT v1.04 (v1.03 sostituito, contenuto riportato per intero), MANUAL e CLAUDE.md aggiornati.
 
 ## 2026-11-28 — v1.03 — Compilazione per ESP32-S3
 Nessuna modifica al codice. Compilate con ESPHome 2025.8.1: `lolin_s3_mini.yaml` OK (flash 1.254.138 B, 68,3 %; RAM 39.916 B, 12,2 %; 97 s) e `esp32-s3-devkitc-1.yaml` OK (flash 1.268.918 B, 69,2 %; RAM 40.324 B, 12,3 %; 97 s). Prima: compilata solo `lolin_s2_mini.yaml` (1.224.625 B). La DevKitC usa `openspool-ams.yaml` (4 lettori, slot fissi): legge i tag Bambu con gli stessi componenti ma `pn532_rfid-ams.yaml` non è stato modificato né provato e non usa il select "Target Slot". Nessuna scheda provata fisicamente. CONTEXT passato a v1.03.
@@ -37,6 +48,7 @@ Rollback: `git revert` del commit; oppure rimettere i commenti `external_compone
 Nessun codice: contesto, layout dei tag Bambu, derivazione chiavi, piano (vedi CONTEXT, sezioni 1-12).
 
 ## Storico del documento
+- 2026-11-30 v1.04: aggiunta la voce sul RC522.
 - 2026-11-28 19:35 v1.03: aggiunta la voce sulla compilazione S3.
 - 2026-11-28 19:10 v1.02: aggiunta la voce sulla scelta dello slot.
 - 2026-11-28 18:25 v1.01: il file era vuoto (0 byte) nel fork; creato con le voci sopra.

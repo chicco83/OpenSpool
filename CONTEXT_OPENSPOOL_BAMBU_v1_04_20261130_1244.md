@@ -1,6 +1,6 @@
-# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.03)
-Versione: v1.03 — 2026-11-28 19:35 (Europe/Rome)
-Stato: lettura tag Bambu e scelta dello slot (bobina esterna o slot 1-4 BMCU) implementate nel firmware e compilate per ESP32-S2 e ESP32-S3 (lolin_s3_mini, esp32-s3-devkitc-1); decodifica e derivazione chiavi provate su PC con vettori noti; **nessuna prova ancora su hardware reale (ESP32 + PN532 + tag Bambu) né sulla A1+BMCU**.
+# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.04)
+Versione: v1.04 — 2026-11-30 12:44 (Europe/Rome)
+Stato: lettura tag Bambu e scelta dello slot (bobina esterna o slot 1-4 BMCU) implementate nel firmware e compilate per ESP32-S2 e ESP32-S3 (lolin_s3_mini, esp32-s3-devkitc-1); dal 2026-11-30 anche con lettore RC522 al posto del PN532 (§21), compilato ma non provato; decodifica e derivazione chiavi provate su PC con vettori noti; **nessuna prova ancora su hardware reale (ESP32 + PN532 + tag Bambu) né sulla A1+BMCU**.
 
 Il file è completo e autosufficiente: si legge da solo, senza altri file e senza conoscere le conversazioni precedenti.
 
@@ -242,7 +242,34 @@ Cose da sapere:
 7. Opzionale: test salvato nel repo per `slot_to_ids`.
 (Sostituisce il §18: il punto 5 del §18 "compilare le altre schede" è chiuso.)
 
+## 21. LETTORE RC522 AL POSTO DEL PN532 — NOVITÀ v1.04 (2026-11-30)
+Richiesta: "adatta il codice per usare un rc522". Il RC522 (chip NXP MFRC522, 13,56 MHz) NON è compatibile con il componente `pn532` di ESPHome (protocollo e registri diversi), e il componente `rc522` di ESPHome legge solo l'UID (niente autenticazione MiFare né lettura blocchi): serviva un driver nuovo.
+Fatto (tutto in `firmware/`):
+- `components/rc522_nfc/` (NUOVO, v1.00: `__init__.py`, `rc522_nfc.h`, `rc522_nfc.cpp`): driver MFRC522 via SPI scritto da zero. Funzioni: reset e inizializzazione (timer 25 ms, ASK 100 %, CRC 0x6363, guadagno 48 dB, antenna on); WUPA/REQA; anticollisione e selezione a cascata (UID 4, 7 o 10 byte); CRC_A con il coprocessore del chip; autenticazione MiFare (comando MFAuthent con chiave A, il Crypto1 lo fa l'hardware); lettura blocchi (READ 0x30 con verifica CRC); HLTA. Lettura tag: MiFare Classic (SAK 0x08/0x18/0x09) → stessa decodifica Bambu del PN532 (settori 0 e 1, blocchi 1, 2, 4, 5, 6) con NDEF JSON OpenSpool sintetico; NTAG/Ultralight (SAK 0x00) → legge il CC (pagina 3), cerca il TLV NDEF 0x03 e restituisce il messaggio (tag OpenSpool NTAG215/216). Produce `nfc::NfcTag` e usa `nfc::NfcOnTagTrigger`: `on_tag` e `on_tag_removed` hanno la stessa firma del pn532, quindi `conf.d` cambia pochissimo. Presenza tag: dopo ogni contatto il tag è messo in HALT e a ogni update() si riesegue WUPA+selezione; stesso UID = nessun evento; 2 mancate risposte di fila = `on_tag_removed`.
+- `components/nfc/bambu_tag.h` (v1.01): spostato da `components/pn532/` e namespace cambiato da `esphome::pn532::bambu` a `esphome::nfc::bambu`, per condividerlo tra PN532 e RC522 (il test su PC e `pn532_mifare_classic.cpp` aggiornati di conseguenza).
+- `conf.d/rc522_rfid-solo.yaml` (NUOVO): derivato da `pn532_rfid-solo.yaml` (stessa logica on_tag, LED, MQTT con select "Target Slot"); blocco `rc522_nfc:` al posto di `pn532_spi:`; `spi_data_rate: 1MHz`, `update_interval: 500ms`; senza il pulsante "Write NFC" (il RC522 qui non scrive).
+- Split di `common.yaml`: il contenuto comune è ora in `common_base.yaml` (v1.00); `common.yaml` (v1.01) = base + `conf.d/pn532_rfid-solo.yaml` (comportamento di prima); nuovo `common_rc522.yaml` = base + `conf.d/rc522_rfid-solo.yaml`; nuovo `openspool-mini-rc522.yaml`. In `common_base.yaml` `external_components` ora elenca `[pn532, nfc, rc522_nfc]`.
+- Schede: NUOVI `lolin_s2_mini_rc522.yaml` e `lolin_s3_mini_rc522.yaml` (stessi pin SPI delle versioni PN532; `extra.yaml` non incluso perché scrive tag con il PN532). Non esiste una variante RC522 della DevKitC a 4 lettori.
+Cablaggio RC522 (alimentare a 3,3 V, mai 5 V): SDA(SS) → `rfid0_ss_pin`; SCK → `spi2_clk_pin`; MOSI → `spi2_mosi_pin`; MISO → `spi2_miso_pin`; 3.3V → 3V3; GND → GND; RST → 3V3 (oppure a un GPIO e aggiungere `reset_pin:` in `rc522_rfid-solo.yaml`); IRQ non usato. Pin: S2 mini SDA GPIO34, SCK GPIO36, MOSI GPIO35, MISO GPIO37; S3 mini SDA GPIO34, SCK GPIO38, MOSI GPIO36, MISO GPIO44.
+Misure (ESPHome 2025.8.1): `lolin_s2_mini_rc522.yaml` OK, flash 1.213.081 B (66,1 %), RAM 37.168 B (11,3 %); `lolin_s3_mini_rc522.yaml` OK, flash 1.239.982 B (67,6 %), RAM 39.684 B (12,1 %). Regressione PN532 dopo lo spostamento di `bambu_tag.h` e lo split di `common.yaml`: `lolin_s2_mini.yaml` OK 1.224.629 B (prima 1.224.625), `lolin_s3_mini.yaml` OK 1.254.134 B (prima 1.254.138), `esp32-s3-devkitc-1.yaml` OK 1.269.074 B (prima 1.268.918): tutte compilano, nessun errore. Test su PC di `bambu_tag.h`: TUTTI OK. La stringa "RC522 trovato" è nel binario RC522.
+NON provato: nessun RC522 reale, nessun tag. Il driver è stato scritto seguendo il datasheet MFRC522 e il comportamento della libreria Arduino MFRC522 a memoria, senza poterli consultare né simulare il chip in questa sessione: è il punto più a rischio. Se compare `RC522 non risponde (VersionReg=0x..)` nei log: controllare cablaggio e alimentazione (VersionReg valido: 0x91, 0x92, o 0x88 per i cloni FM17522). Se il chip risponde ma il tag non si legge: provare un altro `data_rate`, avvicinare il tag (il campo del RC522 è corto, circa 3 cm), provare lo stesso tag con l'app m0h31h31.
+Limiti: sola lettura (nessuna scrittura NDEF); un solo tag nel campo (con più tag la collisione fa fallire la lettura); `update_interval` di 500 ms come compromesso tra reattività e carico.
+Decisioni: (1) driver nuovo invece di patchare il componente `rc522` di ESPHome, perché quello non ha autenticazione né lettura blocchi; (2) stessa firma `on_tag` del pn532 per riusare tutta la logica a valle; (3) RST senza pin hardware di default (reset software) per ridurre i fili; (4) niente scrittura tag nella variante RC522, perché non necessaria alla BMCU (i tag Bambu esistono già).
+Incidente di sessione (nessun danno): uno script di documentazione lanciato con heredoc non quotato ha fatto interpretare alla shell i backtick del testo come comandi; sono falliti o innocui (nessun file modificato, verificato con git status) e lo script Python non ha scritto nulla; rifatto con lo script in un file.
+
+## 22. PUNTI APERTI AGGIORNATI (v1.04)
+1. Hardware: quale scheda e quale lettore ha davvero l'utente (il RC522 sembra di sì)? Cablaggio fatto? Serve per le prove reali.
+2. Prima prova del RC522: log all'avvio (`RC522 trovato, VersionReg=0x..`), poi una bobina Bambu (`Bambu tag: ...`) e un tag NTAG OpenSpool.
+3. Prova dello slot sulla A1+BMCU (ams_id 0 / tray_id 0-3 da confermare).
+4. LAN Mode + Developer Mode sulla A1.
+5. Pin della scheda scelta (note TODO PSRAM su `lolin_s3_mini*.yaml`).
+6. Eventuale scrittura di tag NDEF col RC522 (non implementata), eventuale variante RC522 a più lettori (non esiste).
+7. Eventuale pull request verso spuder/OpenSpool (solo su richiesta).
+8. Opzionale: test salvato nel repo per `slot_to_ids`.
+(Sostituisce il §20.)
+
 ## STORICO MODIFICHE
+- 2026-11-30 12:44 — v1.04: aggiunte le sezioni 21-22 (RC522). Prima (v1.03): solo lettore PN532. Ora: anche RC522 (componente `rc522_nfc`, schede `*_rc522.yaml`), `bambu_tag.h` spostato in `components/nfc/`, `common.yaml` diviso in base + varianti. Perché: richiesta dell'utente di usare un RC522. Le sezioni 1-20 e la cronologia seguente sono quelle della v1.03, riportate per intero.
 - 2026-11-28 19:35 — v1.03: aggiunte le sezioni 19-20 (compilazione S3). Prima (v1.02): compilata solo la S2. Ora: compilate anche lolin_s3_mini e esp32-s3-devkitc-1. Perché: richiesta dell'utente. Le sezioni 1-18 e la cronologia seguente sono quelle della v1.02, riportate per intero.
 - 2026-11-28 19:10 — v1.02: aggiunte le sezioni 17-18 (scelta slot BMCU). Prima (v1.01): il firmware inviava sempre alla bobina esterna 255/254. Ora: select "Target Slot" con bobina esterna o slot 1-4 (0/0-3). Perché: richiesta dell'utente per usare la BMCU. Le sezioni 1-16 e la cronologia seguente sono quelle della v1.01, riportate per intero.
 - 2026-11-28 18:25 — v1.01: aggiunte le sezioni 13-16 (lavoro svolto, decisioni, punti aperti aggiornati, trappole). Prima: v1.00 = ricerca conclusa, nessun codice. Ora: lettura Bambu implementata, compilata e provata su PC con vettori noti; confermate dal codice m0h31h31 la mappatura chiavi, il salt, il diametro float32/64 e il material ID nel blocco 1. Perché: passaggio dalla ricerca allo sviluppo. Le sezioni 1-12 sono quelle della v1.00, riportate per intero (sono invariati i punti 10.1, 10.5 e 10.6; il 10.2 e il 10.4 sono superati dai §13 e §15; il 10.3 è chiuso dal §13).

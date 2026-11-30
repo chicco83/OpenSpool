@@ -1,0 +1,33 @@
+# lolin_s2_mini_rc522.yaml — v1.00 — 2026-11-30
+# Come lolin_s2_mini.yaml ma con lettore RC522. Cablaggio RC522: SDA=rfid0_ss_pin, SCK=spi2_clk_pin, MOSI=spi2_mosi_pin,
+# MISO=spi2_miso_pin, 3.3V=3V3, GND=GND, RST=3V3 (oppure a un GPIO + reset_pin), IRQ non usato.
+esp32:
+  board: lolin_s2_mini
+
+substitutions:
+  hide_ams_sensors: 'true'
+  led_pin: GPIO16
+  spi2_type: SPI2 #SPI2,SPI3,any,hardware
+  spi2_clk_pin: GPIO36
+  spi2_miso_pin: GPIO37
+  spi2_mosi_pin: GPIO35
+  rfid0_spi_interface: SPI2
+  rfid0_ss_pin: GPIO34
+  #rfid1_spi_interface: SPI2
+  #rfid1_ss_pin: GPIO21
+  ## rfid1_spi_interface: SPI2
+  ## rfid1_ss_pin: GPIO08
+
+# D1 Mini S2 Boards will reboot when doing tasks like writing to PN532 unless wifi power is reduced
+wifi:
+  output_power: 10 # https://github.com/esphome/issues/issues/3988#issuecomment-1449954758
+  
+packages: 
+  openspool-mini: !include openspool-mini-rc522.yaml
+  #improv-serial: !include conf.d/improv-serial.yaml
+  #extra: !include conf.d/extra.yaml
+  button: !include conf.d/button.yaml
+
+dashboard_import:
+  package_import_url: github://spuder/openspool/firmware/lolin_s2_mini_rc522.yaml@main
+  import_full_config: false

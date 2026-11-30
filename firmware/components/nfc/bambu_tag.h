@@ -1,4 +1,6 @@
-// bambu_tag.h — v1.00 — 2026-11-28
+// bambu_tag.h — v1.01 — 2026-11-30
+// (v1.00 2026-11-28 in components/pn532, namespace esphome::pn532::bambu; spostato in components/nfc
+//  con namespace esphome::nfc::bambu il 2026-11-30 per condividerlo tra PN532 e RC522)
 // Lettura dei tag RFID originali Bambu Lab (MiFare Classic 1k).
 //
 // Solo logica pura (nessuna dipendenza da ESPHome, tranne mbedTLS per HKDF),
@@ -29,7 +31,7 @@
 #include "mbedtls/md.h"
 
 namespace esphome {
-namespace pn532 {
+namespace nfc {
 namespace bambu {
 
 static const uint8_t HKDF_SALT[16] = {0x9a, 0x75, 0x9c, 0xf2, 0xc4, 0xf7, 0xca, 0xff,
@@ -129,5 +131,5 @@ inline std::string to_openspool_json(const BambuTag &t) {
 }
 
 }  // namespace bambu
-}  // namespace pn532
+}  // namespace nfc
 }  // namespace esphome

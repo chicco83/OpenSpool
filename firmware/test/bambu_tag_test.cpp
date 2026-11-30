@@ -1,5 +1,5 @@
 #include "bambu_tag.h"  // v1.00 2026-11-28 — test su PC, vedi firmware/test/run_host_test.sh
-using namespace esphome::pn532::bambu;
+using namespace esphome::nfc::bambu;
 static int fails=0;
 #define CHECK(c) do{ if(!(c)){printf("FAIL %s\n",#c);fails++;} }while(0)
 int main(){

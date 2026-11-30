@@ -1,0 +1,181 @@
+# rc522_rfid-solo.yaml — v1.00 — 2026-11-30
+# Derivato da pn532_rfid-solo.yaml: stessa logica on_tag / MQTT, lettore RC522 (componente locale rc522_nfc).
+# Non c'e' scrittura dei tag.
+---
+substitutions:
+  spi_data_rate: 1MHz # RC522: fino a 10 MHz, 1 MHz e' prudente con cavi lunghi
+  # spi_data_rate: 1Mhz #TODO: decrease this to increase reliability for long cable runs
+  # update_interval: "500ms"
+  # update_interval: "2s"
+  # update_interval: "1s"
+  # update_interval: "1500ms"
+  update_interval: "500ms"
+binary_sensor:
+- platform: template
+  name: "NFC Tag Present"
+  id: nfc_tag_present0
+  state_topic:
+  icon: mdi:circle-double
+  web_server:
+    sorting_group_id: sorting_group_rfid
+spi:
+# On esp32-s3 SPI2 a can support 6 devices, whereas only 3 on bus SPI3
+- id: SPI2
+  clk_pin: ${spi2_clk_pin} # SCK
+  miso_pin: ${spi2_miso_pin} # MO/SDA/TX (MISO)
+  mosi_pin: ${spi2_mosi_pin} # M (MOSI)
+  interface: ${spi2_type}
+rc522_nfc:
+- id: rfid_reader_spi_0
+  cs_pin: ${rfid0_ss_pin} # SDA (SS) dell'RC522
+  spi_id: ${rfid0_spi_interface}
+  data_rate: ${spi_data_rate}
+  update_interval: ${update_interval}
+  on_tag_removed:
+    then:
+    - script.execute:
+        id: set_led_white
+        led_number: 0
+    - binary_sensor.template.publish:
+        id: nfc_tag_present0
+        state: OFF
+    - lambda: |-
+        id(filament_raw_data0).publish_state("");
+  on_tag:
+    then:
+    - binary_sensor.template.publish:
+        id: nfc_tag_present0
+        state: ON
+    - lambda: |-
+        bool is_valid_openspool = false;
+        std::string payload;
+
+        if (tag.has_ndef_message()) {
+          auto records = tag.get_ndef_message()->get_records();
+          bool found_json = false;
+
+          // Look for application/json record
+          for (const auto& record : records) {
+            if (record->get_type() == "application/json") {
+              if (found_json) {
+                // More than one JSON record found
+                ESP_LOGW("NFC", "Multiple JSON records found, using first one");
+                break;
+              }
+
+              payload = record->get_payload();
+              ESP_LOGD("NFC", "Payload: %s", payload.c_str());
+              id(filament_raw_data0).publish_state(payload);
+
+              // Parse JSON and check for OpenSpool protocol
+              auto parse_result = json::parse_json(payload, [&](JsonObject root) {
+                is_valid_openspool = root["protocol"] == "openspool";
+                return true;
+              });
+
+              if (!parse_result) {
+                ESP_LOGE("NFC", "Failed to parse JSON payload");
+              }
+
+              found_json = true;
+            }
+          }
+
+          if (!found_json) {
+            ESP_LOGW("NFC", "No application/json record found");
+          }
+        } else {
+          ESP_LOGI("NFC", "Tag found without NDEF message");
+        }
+
+        // Update states
+        id(rfid_reader_spi_0_tag_parsed).publish_state(true);
+        id(rfid_reader_spi_0_tag_is_openspool).publish_state(is_valid_openspool);
+
+        // Set LED color
+        if (is_valid_openspool) {
+          id(set_led_green).execute(0);
+          //TODO: Generate and send MQTT message here
+          if (!payload.empty()) {
+          }
+        } else {
+          id(set_led_red).execute(0);
+        }
+    - if:
+        condition:
+          and:
+          - mqtt.connected
+          - lambda: 'return id(filament_raw_data0).state != "";'
+          - lambda: 'return id(filament_raw_data0).state != "{}";'
+          - binary_sensor.is_on: rfid_reader_spi_0_tag_is_openspool
+          - binary_sensor.is_on: rfid_reader_spi_0_tag_parsed
+        then:
+        - mqtt.publish:
+            topic: !lambda 'return "device/" + id(bambu_serial_number).state + "/request";'
+            # 255 = external ams, TODO: A1,P1,X1 might use different values for AMS
+            # 254 = external tray, first filament slot is tray 0
+            # 2026-11-28: prima: payload: !lambda "return bambulabs::generate_mqtt_payload( id(filament_raw_data0).state, 255, 254 );"
+            # ora ams_id/tray_id dipendono dal select "Target Slot" (External spool = 255/254, Slot 1-4 = 0/0-3)
+            payload: !lambda |-
+              uint16_t ams_id, tray_id;
+              bambulabs::slot_to_ids(id(bambu_target_slot).state, ams_id, tray_id);
+              return bambulabs::generate_mqtt_payload( id(filament_raw_data0).state, ams_id, tray_id );
+text_sensor:
+- platform: template
+  name: "NFC Raw Data"
+  id: filament_raw_data0
+  state_topic:
+  internal: false # Always show raw data 0
+  icon: mdi:nfc-variant
+  web_server:
+    sorting_group_id: sorting_group_rfid
+  filters:
+  - lambda: |-
+      auto pretty_json = [](const std::string &x) -> std::string {
+        if (x.empty()) {
+          ESP_LOGD("NFC", "Input string is empty");
+          return x;
+        }     
+        ESP_LOGD("NFC", "Input string: %s", x.c_str());
+
+        JsonDocument doc;
+        DeserializationError error = deserializeJson(doc, x);
+        if (error) {
+          ESP_LOGE("NFC", "JSON parsing failed: %s", error.c_str());
+          return "";
+        }
+        
+        if (!doc.is<JsonObject>()) {
+          ESP_LOGE("NFC", "Invalid JSON: Not an object");
+          return "";
+        }
+        
+        const char* required_fields[] = {"protocol", "color_hex", "type", "min_temp", "max_temp", "brand"};
+        for (const char* field : required_fields) {
+          if (!doc[field].is<const char*>() && !doc[field].is<int>() && !doc[field].is<float>()) {
+            ESP_LOGE("NFC", "Invalid JSON: Missing required field '%s'", field);
+            return "";
+          }
+        }
+        
+        std::string output;
+        serializeJsonPretty(doc, output);
+        
+        if (output.length() > 1024) {
+          ESP_LOGE("NFC", "Prettified JSON exceeds 1024 bytes");
+          return "";
+        }
+        
+        return output;
+      };
+      return pretty_json(x);
+
+- platform: template
+  name: "NFC Preview"
+  id: nfc_preview
+  state_topic:
+  icon: mdi:nfc-search-variant
+  web_server:
+    sorting_group_id: sorting_group_rfid
+# 2026-11-30: variante RC522 = sola lettura. Il pulsante "Write NFC" (scrittura tag OpenSpool) esiste solo
+# nella variante PN532 (conf.d/pn532_rfid-solo.yaml).

@@ -1,0 +1,5 @@
+# common_rc522.yaml — v1.00 — 2026-11-30
+# Variante con lettore RC522 (MFRC522) al posto del PN532.
+packages:
+  base: !include common_base.yaml
+  rc522_rfid-solo: !include conf.d/rc522_rfid-solo.yaml

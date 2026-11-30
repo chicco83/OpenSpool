@@ -1,0 +1,3 @@
+# openspool-mini-rc522.yaml — v1.00 — 2026-11-30
+packages:
+  base: !include common_rc522.yaml

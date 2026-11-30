@@ -1,7 +1,8 @@
 #include <memory>
 
 #include "pn532.h"
-#include "bambu_tag.h"  // 2026-11-28: supporto tag Bambu Lab
+// 2026-11-28: supporto tag Bambu Lab (2026-11-30: header spostato in components/nfc)
+#include "esphome/components/nfc/bambu_tag.h"
 #include "esphome/core/log.h"
 
 namespace esphome {
@@ -15,8 +16,8 @@ static const char *const TAG = "pn532.mifare_classic";
 // cosi' tutta la logica a valle (LED, MQTT verso la stampante) resta invariata.
 // Ritorna nullptr se il tag non e' un tag Bambu leggibile.
 std::unique_ptr<nfc::NfcTag> PN532::read_bambu_tag_(std::vector<uint8_t> &uid) {
-  uint8_t keys[bambu::SECTOR_COUNT][bambu::KEY_LEN];
-  if (!bambu::derive_keys_a(uid.data(), uid.size(), keys)) {
+  uint8_t keys[nfc::bambu::SECTOR_COUNT][nfc::bambu::KEY_LEN];
+  if (!nfc::bambu::derive_keys_a(uid.data(), uid.size(), keys)) {
     ESP_LOGE(TAG, "Bambu: derivazione chiavi fallita");
     return nullptr;
   }
@@ -44,12 +45,12 @@ std::unique_ptr<nfc::NfcTag> PN532::read_bambu_tag_(std::vector<uint8_t> &uid) {
   if (b1.size() < 16 || b2.size() < 16 || b4.size() < 16 || b5.size() < 16 || b6.size() < 16)
     return nullptr;
 
-  bambu::BambuTag bt;
-  if (!bambu::parse_blocks(b1.data(), b2.data(), b4.data(), b5.data(), b6.data(), bt)) {
+  nfc::bambu::BambuTag bt;
+  if (!nfc::bambu::parse_blocks(b1.data(), b2.data(), b4.data(), b5.data(), b6.data(), bt)) {
     ESP_LOGW(TAG, "Bambu: contenuto del tag non valido");
     return nullptr;
   }
-  std::string json = bambu::to_openspool_json(bt);
+  std::string json = nfc::bambu::to_openspool_json(bt);
   ESP_LOGI(TAG, "Bambu tag: %s (%s) id=%s peso=%ug diametro=%.2fmm", bt.type.c_str(), bt.detailed_type.c_str(),
            bt.material_id.c_str(), (unsigned) bt.weight_g, bt.diameter_mm);
 
