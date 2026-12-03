@@ -1,5 +1,5 @@
-# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.16)
-Versione: v1.16 — 2026-12-04 00:18 (Europe/Rome)
+# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.17)
+Versione: v1.17 — 2026-12-04 00:20 (Europe/Rome)
 Stato: **lettura di un tag Bambu verificata su hardware reale (RC522 + S2 mini, §31)**; lettura tag Bambu e scelta dello slot (bobina esterna o slot 1-4 BMCU) implementate nel firmware e compilate per ESP32-S2 e ESP32-S3 (lolin_s3_mini, esp32-s3-devkitc-1); dal 2026-11-30 anche con lettore RC522 al posto del PN532 (§21), compilato ma non provato; decodifica e derivazione chiavi provate su PC con vettori noti; **non ancora provati: invio MQTT, A1+BMCU, PN532, tag NTAG OpenSpool**.
 
 Il file è completo e autosufficiente: si legge da solo, senza altri file e senza conoscere le conversazioni precedenti.
@@ -471,7 +471,25 @@ CLAUDE.md aggiornato con la regola. Se in futuro si vuole togliere il codice PN5
 3. Decidere cosa fare della pipeline `.github/workflows/esphome.yaml` e di `conf.d/update.yaml` (puntano al progetto originale). Nessuna pull request verso spuder/OpenSpool, solo su richiesta.
 (Sostituisce il §45.)
 
+## 48. LAN MODE / DEVELOPER MODE E ALTERNATIVA «ESP COME AMS» — RICERCA ONLINE — NOVITÀ v1.17 (2026-12-04)
+Dichiarazione dell'utente (testo Bambu citato da lui): «All other Bambu Printers and X1C printers running firmware older than 1.08.05.xx do not need to enable Developer Mode». Conseguenza: sulla A1 con firmware PIÙ VECCHIO di 1.08.05 basta la LAN Mode; con firmware 1.08.05 o più nuovo servono LAN Mode + Developer Mode (corregge i punti aperti precedenti che li davano sempre entrambi). La versione del firmware della A1 dell'utente NON è nota (da chiedere).
+Domanda dell'utente: si può evitare la LAN Mode e far comunicare l'ESP come un vero AMS tramite la porta dedicata della stampante? Ricerca (web, fonti non ufficiali Bambu):
+- NON trovata alcuna specifica pubblica del protocollo del bus AMS (UART/RS485, baud, pinout, frame) né un'implementazione ESP32 documentata. Le ricerche hanno dato solo: README e saggio del progetto community BMCU-C-PJARCZAK (github.com/jarczakpawel/BMCU-C-PJARCZAK), una petizione che chiede a Bambu di pubblicare il protocollo, la pagina Bambu dell'AMS lite e il cavo a 4 pin.
+- Il saggio d'opinione dell'autore BMCU cita due frame, `0x040D` (certificazione del dispositivo) e `0x040E` (autorizzazione, la stampante invia un messaggio casuale da firmare), e un «Authorization Control System» annunciato da Bambu il 16/01/2025 (copre avvio stampa da LAN/cloud, impostazioni AMS, calibrazioni, aggiornamenti firmware). È un'opinione, non documentazione Bambu verificata.
+- Il README BMCU dice per A1/A1 mini: la stampante deve essere configurata come AMS, non AMS Lite; tabella: A1/A1 mini 01.05.00.00-01.07.02.00 «Works normally», >= 01.08.00.00 «Works» con errore di compatibilità nello slicer (consigliato OrcaStudio); raccomanda di non aggiornare il firmware della stampante con la BMCU collegata e di non collegare/scollegare la BMCU a stampante accesa. Nessuna delle pagine dice se la BMCU invia tipo/colore/temperatura del filamento senza MQTT.
+- La A1 supporta un solo AMS lite (4 colori).
+Conclusione (non provata): nessuna strada documentata per sostituire la LAN Mode con l'ESP sul bus AMS; l'ESP userebbe la porta già occupata dalla BMCU e servirebbero protocollo e firme non pubblici. Resta il percorso attuale: MQTT in LAN Mode (`ams_filament_setting`). Possibile effetto del «Authorization Control System» sul comando `ams_filament_setting` in LAN Mode: NON verificato.
+Nota per gli id: se la A1 con BMCU è configurata come AMS (non AMS Lite), verificare sul campo ams_id / tray_id (0 / 0-3 sono ipotesi).
+
+## 49. PUNTI APERTI AGGIORNATI (v1.17)
+1. Dire la versione del firmware della A1 (Impostazioni > Dispositivo): <1.08.05 solo LAN Mode; >=1.08.05 anche Developer Mode.
+2. Flashare la v5 e controllare nel log mDNS `chicco83.openspool` / `1.21.2-bambu.1`.
+3. Inserire IP, numero di serie e codice LAN, "Slot 1", leggere una bobina: MQTT, ams_id/tray_id sulla BMCU, LED verde, rimozione tag, tag NTAG; inviare il log con l'IP del router.
+4. Decidere su pipeline `.github/workflows/esphome.yaml` e `conf.d/update.yaml`. Nessuna pull request verso spuder/OpenSpool, solo su richiesta.
+(Sostituisce il §47.)
+
 ## STORICO MODIFICHE
+- 2026-12-04 00:20 — v1.17: aggiunte le sezioni 48-49 (LAN/Developer Mode, ricerca sull'alternativa «ESP come AMS»). Prima (v1.16): LAN Mode + Developer Mode sempre indicate insieme. Ora: dipende dal firmware della A1; alternativa AMS non fattibile con le informazioni trovate. Le sezioni 1-47 e la cronologia seguente sono quelle della v1.16, riportate per intero.
 - 2026-12-04 00:18 — v1.16: aggiunte le sezioni 46-47 (ambito del fork: solo RC522 su S2 mini). Prima (v1.15): nessuna dichiarazione sull'ambito, tutte le varianti nel repo. Ora: solo `lolin_s2_mini_rc522.yaml` mantenuta, le altre restano nel repo non mantenute. Perché: decisione dell'utente. Le sezioni 1-45 e la cronologia seguente sono quelle della v1.15, riportate per intero.
 - 2026-12-04 00:15 — v1.15: aggiunte le sezioni 44-45 (porting ripristinato). Prima (v1.14): codice a `7ef7966`, senza porting. Ora: codice a `7170813` (porting 2026.11.2 + identità fork). Perché: richiesta dell'utente. Le sezioni 1-43 e la cronologia seguente sono quelle della v1.14, riportate per intero.
 - 2026-12-04 00:12 — v1.14: aggiunte le sezioni 42-43 (ritorno al config flashato). Prima (v1.13): codice con porting 2026.11.2 e identità del fork. Ora: codice a `7ef7966` + documenti completi (storia riportata per intero). Perché: richiesta dell'utente. Le sezioni 1-41 e la cronologia seguente sono quelle della v1.13, riportate per intero.

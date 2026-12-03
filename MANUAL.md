@@ -1,5 +1,5 @@
 # MANUAL — OpenSpool con lettura tag Bambu Lab
-Versione: v1.16 — 2026-12-04 00:18 (Europe/Rome)
+Versione: v1.17 — 2026-12-04 00:20 (Europe/Rome)
 Stato: lettura di un tag Bambu **verificata su hardware reale** (RC522 + S2 mini, 2026-12-03); invio MQTT alla stampante, scelta dello slot sulla BMCU, PN532 e tag NTAG **non ancora provati**.
 
 ## 1. A cosa serve
@@ -90,6 +90,7 @@ Se nel log compaiono `Association Expired`, `Connection timeout` o `Association 
 Leggere il tag con l'app m0h31h31 e scrivere un adesivo NTAG215 in formato OpenSpool.
 
 ## Storico modifiche
+- 2026-12-04 00:20 — v1.17: versione allineata al CONTEXT; promemoria per l'uso: con firmware A1 precedente a 1.08.05 basta la LAN Mode, dalla 1.08.05 serve anche la Developer Mode (verificare la versione della stampante).
 - 2026-12-04 00:18 — v1.16: aggiunto "Schede supportate dal fork" nel §3c. Prima: nessuna indicazione. Ora: solo RC522 + S2 mini mantenuta.
 - 2026-12-04 00:15 — v1.15: "Versioni di ESPHome" riportato alla 2026.11.2. Prima (v1.14): solo 2025.8.1, 2026.11.2 non compilava. Ora: 2026.11.2 (porting ripristinato su richiesta dell'utente).
 - 2026-12-04 00:12 — v1.14: "Versioni di ESPHome" riscritto. Prima: la 2026.11.2 compilava ed era consigliata per l'S2 mini. Ora: solo la 2025.8.1 (porting tolto dal codice su richiesta dell'utente, resta nella cronologia git). Perché: ritorno al config flashato (17 dBm + improv-serial).
