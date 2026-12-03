@@ -1,5 +1,5 @@
-# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.08)
-Versione: v1.08 — 2026-12-03 22:22 (Europe/Rome)
+# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.09)
+Versione: v1.09 — 2026-12-03 23:24 (Europe/Rome)
 Stato: **lettura di un tag Bambu verificata su hardware reale (RC522 + S2 mini, §31)**; lettura tag Bambu e scelta dello slot (bobina esterna o slot 1-4 BMCU) implementate nel firmware e compilate per ESP32-S2 e ESP32-S3 (lolin_s3_mini, esp32-s3-devkitc-1); dal 2026-11-30 anche con lettore RC522 al posto del PN532 (§21), compilato ma non provato; decodifica e derivazione chiavi provate su PC con vettori noti; **non ancora provati: invio MQTT, A1+BMCU, PN532, tag NTAG OpenSpool**.
 
 Il file è completo e autosufficiente: si legge da solo, senza altri file e senza conoscere le conversazioni precedenti.
@@ -341,7 +341,30 @@ NON ancora verificato: l'invio MQTT alla stampante (la scheda non è ancora coll
 6. Eventuale pull request verso spuder/OpenSpool (solo su richiesta); scrittura NDEF con RC522 (non implementata).
 (Sostituisce il §28.)
 
+## 32. WI-FI: STESSO ERRORE SU UN ALTRO ROUTER; PORTING A ESPHOME 2026.11.2 — NOVITÀ v1.09 (2026-12-03)
+Fatti dichiarati dall'utente / dal log:
+- Il router di casa è un Fastweb FASTGate 7 con SSID `Xiaomi_1C92` (nome tenuto uguale a quello di un vecchio router per non riconfigurare i dispositivi).
+- L'utente ha provato un secondo router/rete (`Xiaomi_1C92-PT`, BSSID 9C:C7:A6:18:FA:43, segnale pieno) con il firmware a 17 dBm: stesso errore (`Connection timeout` dopo 30 s, `Association Leave`, `Auth Leave`). Quindi il problema NON è il router FASTGate: la causa va cercata nella scheda o nel firmware (ipotesi non verificate: stack Wi-Fi di ESP-IDF della versione ESPHome 2025.8.1, alimentazione/antenna della S2 mini, punto di accesso OpenSpool attivo insieme alla connessione). Nel log compare anche `light took a long time for an operation (106 ms)`.
+- Nel log incollato dall'utente c'era la password in chiaro: non va registrata in nessun documento (non lo è stata).
+- Domanda dell'utente: perché il firmware è compilato con una versione di ESPHome così vecchia (2025.8.1)? Risposta: è la versione fissata dal progetto originale (`.github/workflows/esphome.yaml`, `common_base.yaml` `min_version: 2025.8.1`). La più recente su PyPI è 2026.11.2.
+Lavoro fatto (verificato con compilazione):
+- ESPHome 2026.11.2 NON compilava la configurazione. Errori trovati e corretti: (1) lo script `set_led_breathing_green` usava l'effetto 'Breathing Green' che non esisteva (errore preesistente del progetto originale, non controllato da 2025.8.1): aggiunto l'effetto in `conf.d/led-external.yaml`; (2) `esphome::light::ESPColor` non esiste più: sostituito con `Color`; (3) i 6 campi select template (`bambu_model`, `bambu_target_slot`, `filament_brand`, `filament_color`, `filament_type`, `filament_variant`) non hanno più il membro `.state` nella 2026.x (c'è `current_option()`): aggiunta in `firmware/bambu.h` la funzione di compatibilità `bambulabs::sel_state(id(x))`, che usa `current_option()` se esiste e `.state` altrimenti; sostituiti tutti gli usi `id(x).state` e `id(x).state.c_str()` (ora si passa una std::string, copiata da ArduinoJson: evita puntatori a un temporaneo) in `conf.d/automation.yaml`, `filament.yaml`, `pn532_rfid-solo.yaml`, `rc522_rfid-solo.yaml`. Il codice precedente non è stato lasciato come commento riga per riga (sono circa 40 sostituzioni meccaniche dello stesso tipo): prima `id(filament_brand).state.c_str()`, ora `bambulabs::sel_state(id(filament_brand))`.
+- Misure: `lolin_s2_mini_rc522.yaml` con ESPHome 2026.11.2: build OK, flash 1.108.042 B (60,4 %), RAM 129.560 B (75,3 %). Con ESPHome 2025.8.1 (stesse modifiche): `lolin_s2_mini_rc522` OK, flash 1.221.549 B (66,6 %); `lolin_s2_mini` (PN532) OK, flash 1.226.025 B (66,8 %). Quindi il codice compila con entrambe le versioni. Non compilate con la 2026.11.2: PN532 S2, S3, DevKitC.
+- Avviso residuo ESPHome 2026: `rgb_order` del LED è deprecato (`channel_colors: GRB`, rimozione prevista 2027.3.0): non cambiato, perché la 2025.8.1 non conosce `channel_colors`.
+- Il firmware con la 2026.11.2 è stato consegnato all'utente come `firmware_rc522_s2mini_esphome2026.11.2.factory.bin` (file nella cartella di lavoro della sessione, non nel repo).
+NON provato su scheda: se il Wi-Fi si associa con la 2026.11.2; nessun comportamento a runtime (lettura tag, MQTT, LED, select) è stato verificato con la nuova versione; i select e i JSON dipendono dalla funzione `sel_state` appena scritta.
+Rollback: `git revert` del commit v1.09; oppure continuare a compilare con ESPHome 2025.8.1 (compila ancora).
+
+## 33. PUNTI APERTI AGGIORNATI (v1.09)
+1. Flashare il firmware compilato con ESPHome 2026.11.2 (`firmware_rc522_s2mini_esphome2026.11.2.factory.bin`) e dire se il Wi-Fi si associa; inviare il log di avvio completo (con la riga `RC522 trovato, VersionReg=0x..`).
+2. Se non si associa nemmeno così: provare improv-serial da ESPHome Web, un'altra S2 mini/alimentazione/cavo USB, la potenza Wi-Fi a 10 dBm, `power_save_mode: none`, o scollegare tutto dal RC522 per escludere cali di tensione.
+3. Dopo il Wi-Fi: LAN Mode + Developer Mode sulla A1, prova MQTT con "Slot 1" (ams_id 0 / tray_id 0-3 da confermare sulla BMCU), LED verde, tag NTAG OpenSpool, rimozione tag.
+4. Controllare a runtime i select dopo il porting (`sel_state`); compilare con la 2026.11.2 anche le altre varianti.
+5. Nessuna pull request verso spuder/OpenSpool, solo su richiesta.
+(Sostituisce il §30.)
+
 ## STORICO MODIFICHE
+- 2026-12-03 23:24 — v1.09: aggiunte le sezioni 32-33 (stesso errore Wi-Fi su altro router, porting a ESPHome 2026.11.2, compatibilità con 2025.8.1). Prima (v1.08): solo ESPHome 2025.8.1, firmware con Wi-Fi non associato e ipotesi sul router. Ora: la causa non è il router; la configurazione compila con 2025.8.1 e 2026.11.2. Perché: richiesta dell'utente dopo la domanda sulla versione. Le sezioni 1-31 e la cronologia seguente sono quelle della v1.08, riportate per intero.
 - 2026-12-03 22:22 — v1.08: aggiunte le sezioni 29-30 (Wi-Fi ancora non associato, improv-serial). Prima (v1.07): potenza 17 dBm, esito non noto. Ora: esito noto (non basta), improv-serial abilitato in `lolin_s2_mini_rc522.yaml`. Perché: nuovo log dell'utente. Le sezioni 1-28 e la cronologia seguente sono quelle della v1.07, riportate per intero.
 - 2026-12-03 22:11 — v1.07: aggiunte le sezioni 27-28 (primo avvio su hardware, problema Wi-Fi, potenza 17 dBm). Prima (v1.06): S2 mini RC522 con `output_power: 10`, mai avviata su hardware. Ora: avviata dall'utente, Wi-Fi non si associa; potenza portata a 17 dBm (da verificare). Le sezioni 1-26 e la cronologia seguente sono quelle della v1.06, riportate per intero.
 - 2026-12-03 20:07 — v1.06: aggiunte le sezioni 25-26 (schema di cablaggio). Prima (v1.05): nessuno schema visuale, solo tabella nel MANUAL. Ora: SVG + PNG in `docs/`. Perché: richiesta dell'utente. Le sezioni 1-24 e la cronologia seguente sono quelle della v1.05, riportate per intero.

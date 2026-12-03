@@ -12,7 +12,7 @@ script:
 
           root["protocol"] = "openspool";
           root["version"] = "1.0";
-          root["brand"] = id(filament_brand).state.c_str();
+          root["brand"] = bambulabs::sel_state(id(filament_brand));
           if (id(filament_include_alpha).state == true){
             root["color_hex"] = id(filament_color_hexaa).state.c_str();   
           }
@@ -21,7 +21,7 @@ script:
           } 
           root["min_temp"] = id(filament_min_temp).state;
           root["max_temp"] = id(filament_max_temp).state;
-          root["type"] = id(filament_type).state.c_str();
+          root["type"] = bambulabs::sel_state(id(filament_type));
 
           std::string output;
           serializeJsonPretty(doc, output);
@@ -34,7 +34,7 @@ script:
       condition:
         and:
         - lambda: |-
-            if (id(filament_brand).state == "" || id(filament_brand).state == "Unknown") {
+            if (bambulabs::sel_state(id(filament_brand)) == "" || bambulabs::sel_state(id(filament_brand)) == "Unknown") {
               ESP_LOGE("main", "Filament Brand cannot be empty");
               return false;
             } else {
@@ -69,14 +69,14 @@ script:
               return true;
             }
         - lambda: |-
-            if (id(filament_type).state == "") {
+            if (bambulabs::sel_state(id(filament_type)) == "") {
               ESP_LOGE("main", "Filament Type cannot be empty");
               return false;
             } else {
               return true;
             }
         - lambda: |-
-            if (id(filament_type).state == "") {
+            if (bambulabs::sel_state(id(filament_type)) == "") {
               ESP_LOGE("main", "Filament Type cannot be empty");
               return false;
             } else {
@@ -101,7 +101,7 @@ script:
               print["command"] = "ams_filament_setting";
               // 2026-11-28: prima: print["ams_id"] = 255; print["tray_id"] = 254;
               uint16_t ams_id, tray_id;
-              bambulabs::slot_to_ids(id(bambu_target_slot).state, ams_id, tray_id);
+              bambulabs::slot_to_ids(bambulabs::sel_state(id(bambu_target_slot)), ams_id, tray_id);
               print["ams_id"] = ams_id;
               print["tray_id"] = tray_id;
               if (id(filament_include_alpha).state == true){
@@ -113,10 +113,10 @@ script:
               } 
               print["nozzle_temp_min"] = uint16_t(id(filament_min_temp).state);
               print["nozzle_temp_max"] = uint16_t(id(filament_max_temp).state);
-              print["tray_type"] = id(filament_type).state.c_str();
+              print["tray_type"] = bambulabs::sel_state(id(filament_type));
               print["setting_id"] = "";
               print["tray_info_idx"] = id(filament_brand_code).state.c_str();
-              print["tray_type"] = id(filament_type).state.c_str();
+              print["tray_type"] = bambulabs::sel_state(id(filament_type));
               //print["tray_sub_brands"] = "TPU"; //TODO: support sub brands
 
             });
@@ -127,8 +127,8 @@ script:
   - lambda: |-
       id(filament_sub_brand).publish_state("");
       // TPU
-      if (id(filament_type).state == "TPU") {
-        if (id(filament_brand).state == "Bambu") {
+      if (bambulabs::sel_state(id(filament_type)) == "TPU") {
+        if (bambulabs::sel_state(id(filament_brand)) == "Bambu") {
           id(filament_brand_code).publish_state("GFU01");
           id(filament_sub_brand).publish_state("TPU 95A");
         } else { // Generic
@@ -137,27 +137,27 @@ script:
         }
       }
       // PLA
-      else if (id(filament_type).state == "PLA") {
-        if (id(filament_brand).state == "PolyTerra") {
+      else if (bambulabs::sel_state(id(filament_type)) == "PLA") {
+        if (bambulabs::sel_state(id(filament_brand)) == "PolyTerra") {
           id(filament_brand_code).publish_state("GFL01");
           id(filament_sub_brand).publish_state("PolyTerra PLA");
-        } else if (id(filament_brand).state == "PolyLite") {
+        } else if (bambulabs::sel_state(id(filament_brand)) == "PolyLite") {
           id(filament_brand_code).publish_state("GFL00");
           id(filament_sub_brand).publish_state("PolyLite PLA");
-        } else if (id(filament_brand).state == "Sunlu") {
+        } else if (bambulabs::sel_state(id(filament_brand)) == "Sunlu") {
           id(filament_brand_code).publish_state("GFSNL03"); 
-        } else if (id(filament_brand).state == "Bambu") {
+        } else if (bambulabs::sel_state(id(filament_brand)) == "Bambu") {
           // Check for Bambu PLA variants
-          if (id(filament_variant).state == "Basic") {
+          if (bambulabs::sel_state(id(filament_variant)) == "Basic") {
             id(filament_brand_code).publish_state("GFA00");
             id(filament_sub_brand).publish_state("PLA Basic");
-          } else if (id(filament_variant).state == "Matte") {
+          } else if (bambulabs::sel_state(id(filament_variant)) == "Matte") {
             id(filament_brand_code).publish_state("GFA01");
             id(filament_sub_brand).publish_state("PLA Matte");
-          } else if (id(filament_variant).state == "Metal") {
+          } else if (bambulabs::sel_state(id(filament_variant)) == "Metal") {
             id(filament_brand_code).publish_state("GFA02");
             id(filament_sub_brand).publish_state("PLA Metal");
-          } else if (id(filament_variant).state == "Impact") {
+          } else if (bambulabs::sel_state(id(filament_variant)) == "Impact") {
             id(filament_brand_code).publish_state("GFA03");
             id(filament_sub_brand).publish_state("PLA Impact");
           } else { // Default to Basic if no variant specified
@@ -170,12 +170,12 @@ script:
         }
       }
       // PETG
-      else if (id(filament_type).state == "PETG") {
-        if (id(filament_brand).state == "Overture") {
+      else if (bambulabs::sel_state(id(filament_type)) == "PETG") {
+        if (bambulabs::sel_state(id(filament_brand)) == "Overture") {
           // TODO: find overture PETG brand code
           id(filament_brand_code).publish_state("GFG99"); // Using generic for now
           id(filament_sub_brand).publish_state("PETG");
-        } else if (id(filament_brand).state == "Sunlu") {
+        } else if (bambulabs::sel_state(id(filament_brand)) == "Sunlu") {
           id(filament_brand_code).publish_state("GFSNL08");  
         } else { // Generic
           id(filament_brand_code).publish_state("GFG99");
@@ -183,8 +183,8 @@ script:
         }
       }
       // PET-CF
-      else if (id(filament_type).state == "PET-CF") {
-        if (id(filament_brand).state == "Bambu") {
+      else if (bambulabs::sel_state(id(filament_type)) == "PET-CF") {
+        if (bambulabs::sel_state(id(filament_brand)) == "Bambu") {
           id(filament_brand_code).publish_state("GFT00");
           id(filament_sub_brand).publish_state("PET-CF");
         } else { // Generic - Note: Using PETG generic as there's no specific PET-CF generic code
@@ -193,14 +193,14 @@ script:
         }
       }
       // ASA
-      else if (id(filament_type).state == "ASA") {
+      else if (bambulabs::sel_state(id(filament_type)) == "ASA") {
         // Generic
         id(filament_brand_code).publish_state("GFB98");
         id(filament_sub_brand).publish_state("ASA");
       }
       // ABS
-      else if (id(filament_type).state == "ABS") {
-        if (id(filament_brand).state == "Bambu") {
+      else if (bambulabs::sel_state(id(filament_type)) == "ABS") {
+        if (bambulabs::sel_state(id(filament_brand)) == "Bambu") {
           id(filament_brand_code).publish_state("GFB00");
           id(filament_sub_brand).publish_state("ABS");
         } else { // Generic
@@ -209,8 +209,8 @@ script:
         }
       }
       // PC
-      else if (id(filament_type).state == "PC") {
-        if (id(filament_brand).state == "Bambu") {
+      else if (bambulabs::sel_state(id(filament_type)) == "PC") {
+        if (bambulabs::sel_state(id(filament_brand)) == "Bambu") {
           id(filament_brand_code).publish_state("GFC00");
           id(filament_sub_brand).publish_state("PC");
         } else { // Generic
@@ -219,14 +219,14 @@ script:
         }
       }
       // PA
-      else if (id(filament_type).state == "PA") {
+      else if (bambulabs::sel_state(id(filament_type)) == "PA") {
         // Generic
         id(filament_brand_code).publish_state("GFN99");
         id(filament_sub_brand).publish_state("PA");
       }
       // PA-CF
-      else if (id(filament_type).state == "PA-CF") {
-        if (id(filament_brand).state == "Bambu") {
+      else if (bambulabs::sel_state(id(filament_type)) == "PA-CF") {
+        if (bambulabs::sel_state(id(filament_brand)) == "Bambu") {
           id(filament_brand_code).publish_state("GFN03");
           id(filament_sub_brand).publish_state("PA-CF");
         } else { // Generic
@@ -235,23 +235,23 @@ script:
         }
       }
       // PLA-CF
-      else if (id(filament_type).state == "PLA-CF") {
+      else if (bambulabs::sel_state(id(filament_type)) == "PLA-CF") {
         // Generic
         id(filament_brand_code).publish_state("GFL98");
         id(filament_sub_brand).publish_state("PLA-CF");
       }
       // PVA
-      else if (id(filament_type).state == "PVA") {
+      else if (bambulabs::sel_state(id(filament_type)) == "PVA") {
         // Generic
         id(filament_brand_code).publish_state("GFS99");
         id(filament_sub_brand).publish_state("PVA");
       }
       // Support Materials
-      else if (id(filament_type).state == "Support") {
-        if (id(filament_variant).state == "G") {
+      else if (bambulabs::sel_state(id(filament_type)) == "Support") {
+        if (bambulabs::sel_state(id(filament_variant)) == "G") {
           id(filament_brand_code).publish_state("GFS01");
           id(filament_sub_brand).publish_state("Support G");
-        } else if (id(filament_variant).state == "W") {
+        } else if (bambulabs::sel_state(id(filament_variant)) == "W") {
           id(filament_brand_code).publish_state("GFS00");
           id(filament_sub_brand).publish_state("Support W");
         } else { // Default to Support W if no variant specified
@@ -260,7 +260,7 @@ script:
         }
       }
       else {
-        ESP_LOGE("main", "Unknown filament type: %s", id(filament_type).state.c_str());
+        ESP_LOGE("main", "Unknown filament type: %s", bambulabs::sel_state(id(filament_type)));
       }
 - id: generate_filament_temperatures
   then:
@@ -268,7 +268,7 @@ script:
       condition:
         and:
         - lambda: |-
-            if (id(filament_type).state == "") {
+            if (bambulabs::sel_state(id(filament_type)) == "") {
               ESP_LOGD("main", "skipping generate_filament_temperatures because filament_type is emptry");
               return false;
             } else {
@@ -277,90 +277,90 @@ script:
       then:
       - lambda: |-
           //TODO: add filament_variant temperatures
-          if (id(filament_type).state == "TPU") {
-            if (id(filament_brand).state == "Generic") {
+          if (bambulabs::sel_state(id(filament_type)) == "TPU") {
+            if (bambulabs::sel_state(id(filament_brand)) == "Generic") {
               id(filament_min_temp).publish_state(200);
               id(filament_max_temp).publish_state(250);
             } else {
-              ESP_LOGW("main", "Unknown temperatures for TPU: %s", id(filament_brand).state.c_str());
+              ESP_LOGW("main", "Unknown temperatures for TPU: %s", bambulabs::sel_state(id(filament_brand)));
               id(filament_min_temp).publish_state(200);
               id(filament_max_temp).publish_state(250);
             }
           }
-          else if (id(filament_type).state == "PLA") {
-            if (id(filament_brand).state == "Generic") {
+          else if (bambulabs::sel_state(id(filament_type)) == "PLA") {
+            if (bambulabs::sel_state(id(filament_brand)) == "Generic") {
               id(filament_min_temp).publish_state(190);
               id(filament_max_temp).publish_state(240);
             } else {
-              ESP_LOGW("main", "Unknown temperatures for PLA: %s", id(filament_brand).state.c_str());
+              ESP_LOGW("main", "Unknown temperatures for PLA: %s", bambulabs::sel_state(id(filament_brand)));
               id(filament_min_temp).publish_state(190);
               id(filament_max_temp).publish_state(240);
             }
           }
-          else if (id(filament_type).state == "PETG") {
-            if (id(filament_brand).state == "Generic") {
+          else if (bambulabs::sel_state(id(filament_type)) == "PETG") {
+            if (bambulabs::sel_state(id(filament_brand)) == "Generic") {
               id(filament_min_temp).publish_state(220);
               id(filament_max_temp).publish_state(270);
             } else {
-              ESP_LOGW("main", "Unknown temperatures for PETG: %s", id(filament_brand).state.c_str());
+              ESP_LOGW("main", "Unknown temperatures for PETG: %s", bambulabs::sel_state(id(filament_brand)));
               id(filament_min_temp).publish_state(220);
               id(filament_max_temp).publish_state(270);
             }
           }
-          else if (id(filament_type).state == "ASA") {
-            if (id(filament_brand).state == "Generic") {
+          else if (bambulabs::sel_state(id(filament_type)) == "ASA") {
+            if (bambulabs::sel_state(id(filament_brand)) == "Generic") {
               //TODO: find temps for ASA
             } else {
-              ESP_LOGW("main", "Unknown temperatures for ASA: %s", id(filament_brand).state.c_str());
+              ESP_LOGW("main", "Unknown temperatures for ASA: %s", bambulabs::sel_state(id(filament_brand)));
             }
           }
-          else if (id(filament_type).state == "ABS") {
-            if (id(filament_brand).state == "Generic") {
+          else if (bambulabs::sel_state(id(filament_type)) == "ABS") {
+            if (bambulabs::sel_state(id(filament_brand)) == "Generic") {
               id(filament_min_temp).publish_state(240);
               id(filament_max_temp).publish_state(280);
             } else {
-              ESP_LOGW("main", "Unknown temperatures for ABS: %s", id(filament_brand).state.c_str());
+              ESP_LOGW("main", "Unknown temperatures for ABS: %s", bambulabs::sel_state(id(filament_brand)));
             }
           }
-          else if (id(filament_type).state == "PVA") {
-            if (id(filament_brand).state == "Generic") {
+          else if (bambulabs::sel_state(id(filament_type)) == "PVA") {
+            if (bambulabs::sel_state(id(filament_brand)) == "Generic") {
               id(filament_min_temp).publish_state(190);
               id(filament_max_temp).publish_state(240);
             } else {
-              ESP_LOGW("main", "Unknown temperatures for PVA: %s", id(filament_brand).state.c_str());
+              ESP_LOGW("main", "Unknown temperatures for PVA: %s", bambulabs::sel_state(id(filament_brand)));
               id(filament_min_temp).publish_state(190);
               id(filament_max_temp).publish_state(240);
             }
           }
-          else if (id(filament_type).state == "PA-CF") {
-            if (id(filament_brand).state == "Generic") {
+          else if (bambulabs::sel_state(id(filament_type)) == "PA-CF") {
+            if (bambulabs::sel_state(id(filament_brand)) == "Generic") {
               id(filament_min_temp).publish_state(190);
               id(filament_max_temp).publish_state(240);
             } else {
-              ESP_LOGW("main", "Unknown temperatures for PA-CF: %s", id(filament_brand).state.c_str());
+              ESP_LOGW("main", "Unknown temperatures for PA-CF: %s", bambulabs::sel_state(id(filament_brand)));
               id(filament_min_temp).publish_state(190);
               id(filament_max_temp).publish_state(240);
             }
           }
-          else if (id(filament_type).state == "PC") {
-            if (id(filament_brand).state == "Generic") {
+          else if (bambulabs::sel_state(id(filament_type)) == "PC") {
+            if (bambulabs::sel_state(id(filament_brand)) == "Generic") {
               //TODO: find temps for PC
             } else {
-              ESP_LOGW("main", "Unknown temperatures for PC: %s", id(filament_brand).state.c_str());
+              ESP_LOGW("main", "Unknown temperatures for PC: %s", bambulabs::sel_state(id(filament_brand)));
             }
           }
-          else if (id(filament_type).state == "PA") {
-            if (id(filament_brand).state == "Generic") {
+          else if (bambulabs::sel_state(id(filament_type)) == "PA") {
+            if (bambulabs::sel_state(id(filament_brand)) == "Generic") {
               id(filament_min_temp).publish_state(190);
               id(filament_max_temp).publish_state(240);
             } else {
-              ESP_LOGW("main", "Unknown temperatures for PA: %s", id(filament_brand).state.c_str());
+              ESP_LOGW("main", "Unknown temperatures for PA: %s", bambulabs::sel_state(id(filament_brand)));
               id(filament_min_temp).publish_state(190);
               id(filament_max_temp).publish_state(240);
             }
           }
           else {
-            ESP_LOGW("main", "Unknown filament type: %s", id(filament_type).state.c_str());
+            ESP_LOGW("main", "Unknown filament type: %s", bambulabs::sel_state(id(filament_type)));
           }
 
 esphome:

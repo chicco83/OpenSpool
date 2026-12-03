@@ -118,7 +118,7 @@ rc522_nfc:
             # ora ams_id/tray_id dipendono dal select "Target Slot" (External spool = 255/254, Slot 1-4 = 0/0-3)
             payload: !lambda |-
               uint16_t ams_id, tray_id;
-              bambulabs::slot_to_ids(id(bambu_target_slot).state, ams_id, tray_id);
+              bambulabs::slot_to_ids(bambulabs::sel_state(id(bambu_target_slot)), ams_id, tray_id);
               return bambulabs::generate_mqtt_payload( id(filament_raw_data0).state, ams_id, tray_id );
 text_sensor:
 - platform: template

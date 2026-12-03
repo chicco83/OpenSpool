@@ -1,6 +1,9 @@
 # CHANGELOG — OpenSpool fork con lettura tag Bambu Lab
-Versione documento: v1.08 — 2026-12-03 22:22 (Europe/Rome)
+Versione documento: v1.09 — 2026-12-03 23:24 (Europe/Rome)
 File cronologico: si aggiungono voci datate in cima, non si cancella nulla.
+
+## 2026-12-03 — v1.09 — Porting a ESPHome 2026.11.2 (compatibile anche con 2025.8.1)
+Cosa è cambiato, perché, prima/dopo: prima la configurazione compilava solo con ESPHome 2025.8.1 (versione del progetto originale); con la 2026.11.2 falliva. Ora compila con entrambe. Modifiche: `conf.d/led-external.yaml` (aggiunto l'effetto mancante 'Breathing Green'; `esphome::light::ESPColor` → `Color`); `firmware/bambu.h` (nuova `bambulabs::sel_state(id(x))`: usa `current_option()` se c'è, `.state` altrimenti); `conf.d/automation.yaml`, `filament.yaml`, `pn532_rfid-solo.yaml`, `rc522_rfid-solo.yaml` (circa 40 usi di `id(x).state` e `.state.c_str()` dei select `bambu_model`, `bambu_target_slot`, `filament_brand`, `filament_color`, `filament_type`, `filament_variant` sostituiti con `bambulabs::sel_state(...)`). Perché: l'utente ha chiesto perché si usasse una versione così vecchia e voleva provarne una nuova; il Wi-Fi della scheda non si associa nemmeno con un secondo router (`Connection timeout`, `Association Leave`, `Auth Leave`), quindi si prova uno stack Wi-Fi più recente. Misure: RC522 S2 mini con 2026.11.2: flash 1.108.042 B (60,4 %), RAM 129.560 B (75,3 %); con 2025.8.1: RC522 S2 mini 1.221.549 B (66,6 %), PN532 S2 mini 1.226.025 B (66,8 %). Non provato: su scheda; PN532 S2/S3/DevKitC con la 2026.11.2. Avviso residuo: `rgb_order` deprecato (rimozione 2027.3.0). Rollback: `git revert` del commit; o compilare con 2025.8.1.
 
 ## 2026-12-03 — v1.08 — Lettura tag Bambu verificata su hardware
 Prova dell'utente (22:20:59, S2 mini + RC522): `Bambu tag: PETG (PETG Matte) id=GFG03 peso=1000g diametro=1.75mm`, UID `9E-7A-AD-96`, SAK 0x08, JSON `{"version":"1.0","protocol":"openspool","color_hex":"7F7E83FF","type":"PETG","min_temp":230,"max_temp":260,"brand":"Bambu","tray_info_idx":"GFG03","sub_brand":"PETG Matte","source":"bambu_rfid"}`. Prima: driver RC522, derivazione chiavi e layout dei blocchi provati solo su PC (blocchi sintetici). Ora: verificati su un tag Bambu vero (autenticazione settori 0 e 1, decodifica dei blocchi). Non verificato: MQTT verso la stampante, LED, A1+BMCU, tag NTAG, rimozione del tag, PN532.
@@ -64,6 +67,7 @@ Rollback: `git revert` del commit; oppure rimettere i commenti `external_compone
 Nessun codice: contesto, layout dei tag Bambu, derivazione chiavi, piano (vedi CONTEXT, sezioni 1-12).
 
 ## Storico del documento
+- 2026-12-03 v1.09: aggiunta la voce sul porting a ESPHome 2026.11.2.
 - 2026-12-03 v1.08: aggiunta la voce su improv-serial.
 - 2026-12-03 v1.07: aggiunta la voce sulla potenza Wi-Fi.
 - 2026-12-03 v1.06: aggiunta la voce sullo schema di cablaggio.
