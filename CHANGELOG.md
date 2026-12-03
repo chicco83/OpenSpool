@@ -1,6 +1,9 @@
 # CHANGELOG — OpenSpool fork con lettura tag Bambu Lab
-Versione documento: v1.10 — 2026-12-03 23:32 (Europe/Rome)
+Versione documento: v1.11 — 2026-12-03 23:59 (Europe/Rome)
 File cronologico: si aggiungono voci datate in cima, non si cancella nulla.
+
+## 2026-12-03 — v1.11 — Prove Wi-Fi con il FASTGate 7 (nessuna modifica al codice)
+Cosa è cambiato, perché, prima/dopo: nessuna modifica al firmware nel repo. Registrate le prove: con ESPHome 2026.11.2 la scheda si associa a un hotspot del telefono (canale 6) ma non al FASTGate 7 (canale 10), né con il portale attivo né dopo il riavvio; ipotesi del punto di accesso smentita; `power_save_mode`, `enable_btm`, `enable_rrm` già ai valori utili (verificato nel codice generato), modifica annullata. Router: firmware `23.2.0638_FW_028_DGM434B`, hardware `DGM434BFWB`, driver 2,4 GHz `8.2.1.4`. Firmware di prova con credenziali incorporate creato fuori dal repo. Non provato: esito del firmware di prova, riavvio del router, canale 6 / 20 MHz / b-g-n.
 
 ## 2026-12-03 — v1.10 — Correzione dei log dei select e Wi-Fi associato con ESPHome 2026.11.2
 Cosa è cambiato, perché, prima/dopo: prima (v1.09) nelle 12 righe `ESP_LOG*("%s", ...)` di `conf.d/filament.yaml` e `conf.d/automation.yaml` si passava a `%s` la std::string di `bambulabs::sel_state(...)` (comportamento indefinito; sul log dell'utente: `Unknown temperatures for ABS: H��?`, `Color ��?`); ora si passa `.c_str()`. Build OK 2026.11.2, flash 1.108.042 B (60,4 %). Verifica dell'utente (23:29): con il firmware 2026.11.2 il RC522 è riconosciuto (`VersionReg=0x88`) e il Wi-Fi si associa all'hotspot del telefono (`Auth Expired` al primo tentativo, `Connected` al secondo), mentre con la 2025.8.1 non si associava mai. Non provato: rete di casa FASTGate 7, MQTT, A1+BMCU, nuovo testo dei log, ricompilazione con 2025.8.1 dopo la correzione.
@@ -70,6 +73,7 @@ Rollback: `git revert` del commit; oppure rimettere i commenti `external_compone
 Nessun codice: contesto, layout dei tag Bambu, derivazione chiavi, piano (vedi CONTEXT, sezioni 1-12).
 
 ## Storico del documento
+- 2026-12-03 v1.11: aggiunta la voce sulle prove Wi-Fi con il FASTGate 7.
 - 2026-12-03 v1.10: aggiunta la voce sulla correzione dei log e sul Wi-Fi associato.
 - 2026-12-03 v1.09: aggiunta la voce sul porting a ESPHome 2026.11.2.
 - 2026-12-03 v1.08: aggiunta la voce su improv-serial.

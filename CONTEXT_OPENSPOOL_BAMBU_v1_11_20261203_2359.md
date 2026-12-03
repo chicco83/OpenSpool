@@ -1,5 +1,5 @@
-# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.10)
-Versione: v1.10 — 2026-12-03 23:32 (Europe/Rome)
+# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.11)
+Versione: v1.11 — 2026-12-03 23:59 (Europe/Rome)
 Stato: **lettura di un tag Bambu verificata su hardware reale (RC522 + S2 mini, §31)**; lettura tag Bambu e scelta dello slot (bobina esterna o slot 1-4 BMCU) implementate nel firmware e compilate per ESP32-S2 e ESP32-S3 (lolin_s3_mini, esp32-s3-devkitc-1); dal 2026-11-30 anche con lettore RC522 al posto del PN532 (§21), compilato ma non provato; decodifica e derivazione chiavi provate su PC con vettori noti; **non ancora provati: invio MQTT, A1+BMCU, PN532, tag NTAG OpenSpool**.
 
 Il file è completo e autosufficiente: si legge da solo, senza altri file e senza conoscere le conversazioni precedenti.
@@ -381,7 +381,24 @@ Firmware consegnato: `firmware_rc522_s2mini_esphome2026.11.2_v2.factory.bin` (ca
 5. Nessuna pull request verso spuder/OpenSpool, solo su richiesta.
 (Sostituisce il §33.)
 
+## 36. FASTGATE 7: PROVE WI-FI E DATI DEL ROUTER — NOVITÀ v1.11 (2026-12-03)
+Dati del router dichiarati dall'utente (numero di serie del router volutamente NON registrato): firmware `23.2.0638_FW_028_DGM434B`, hardware `DGM434BFWB` (Fastweb FASTGate 7), driver wireless 2,4 GHz `8.2.1.4`, attivo da 14 giorni senza riavvio. Il riavvio del router non è mai stato provato (da fare).
+Prove fatte con ESPHome 2026.11.2 e scheda S2 mini + RC522 (log dell'utente):
+- Hotspot del telefono (`motorola edge 20`, canale 6, -47 dB): Wi-Fi associato (al secondo tentativo).
+- FASTGate 7 `Xiaomi_1C92` (BSSID 8A:D8:A4:0E:BB:E6, canale 10, da -67 a -60 dB): NON si associa. Tre prove: (1) durante la configurazione dal portale con il telefono collegato a OpenSpool: `Connection timeout`, `Association Leave`; (2) dopo riavvio, senza telefono collegato: `Association Expired`, poi `Connection timeout` (smentita l'ipotesi che il punto di accesso/portale fosse la causa); (3) l'utente dichiara WPA3 disattivato e reti 2,4 e 5 GHz separate dall'inizio.
+- Parametri radio di ESPHome 2026.11.2 `power_save_mode`, `enable_btm`, `enable_rrm` sono già ai valori utili (NONE, false, false): cambiarli non ha effetto (verificato nel codice generato); modifica annullata, nessun commit.
+- Compilato un firmware di prova locale con SSID e password del router scritti dentro (file `firmware_rc522_s2mini_CASA_PRIVATO.factory.bin`, solo nella cartella di lavoro della sessione, contiene la password, NON nel repo; il file di configurazione usato è stato cancellato). Esito su scheda: non ancora noto.
+Da provare sul router (una modifica alla volta): canale fisso 6 (ora 10), larghezza 20 MHz, modalità solo 802.11 b/g/n, WPA2-PSK solo AES, PMF disattivato, nessun filtro MAC/limite client, riavvio del router, rete ospiti 2,4 GHz.
+
+## 37. PUNTI APERTI AGGIORNATI (v1.11)
+1. Flashare il firmware di prova con credenziali incorporate e inviare il log (senza password).
+2. Se non si associa: impostazioni del router del §36 e riavvio del router.
+3. Dopo il Wi-Fi: IP, numero di serie e codice LAN della stampante, LAN Mode + Developer Mode sulla A1, "Slot 1", MQTT, ams_id 0 / tray_id 0-3 sulla BMCU, LED verde, rimozione tag, tag NTAG.
+4. Compilare con la 2026.11.2 anche PN532 S2, S3, DevKitC. Nessuna pull request verso spuder/OpenSpool, solo su richiesta.
+(Sostituisce il §35.)
+
 ## STORICO MODIFICHE
+- 2026-12-03 23:59 — v1.11: aggiunte le sezioni 36-37 (dati del FASTGate 7, esito delle prove Wi-Fi). Prima (v1.10): ipotesi del punto di accesso attivo. Ora: ipotesi smentita, router specifico, firmware di prova con credenziali. Le sezioni 1-35 e la cronologia seguente sono quelle della v1.10, riportate per intero.
 - 2026-12-03 23:32 — v1.10: aggiunte le sezioni 34-35 (Wi-Fi associato con 2026.11.2, riga RC522 verificata, correzione dei log dei select). Prima (v1.09): Wi-Fi non associato, 2026.11.2 non provata su scheda, log con caratteri illeggibili. Ora: Wi-Fi associato su hotspot con la 2026.11.2, log corretti. Perché: nuovo log dell'utente. Le sezioni 1-33 e la cronologia seguente sono quelle della v1.09, riportate per intero.
 - 2026-12-03 23:24 — v1.09: aggiunte le sezioni 32-33 (stesso errore Wi-Fi su altro router, porting a ESPHome 2026.11.2, compatibilità con 2025.8.1). Prima (v1.08): solo ESPHome 2025.8.1, firmware con Wi-Fi non associato e ipotesi sul router. Ora: la causa non è il router; la configurazione compila con 2025.8.1 e 2026.11.2. Perché: richiesta dell'utente dopo la domanda sulla versione. Le sezioni 1-31 e la cronologia seguente sono quelle della v1.08, riportate per intero.
 - 2026-12-03 22:22 — v1.08: aggiunte le sezioni 29-30 (Wi-Fi ancora non associato, improv-serial). Prima (v1.07): potenza 17 dBm, esito non noto. Ora: esito noto (non basta), improv-serial abilitato in `lolin_s2_mini_rc522.yaml`. Perché: nuovo log dell'utente. Le sezioni 1-28 e la cronologia seguente sono quelle della v1.07, riportate per intero.
