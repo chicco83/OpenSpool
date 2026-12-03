@@ -1,5 +1,5 @@
-# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.09)
-Versione: v1.09 — 2026-12-03 23:24 (Europe/Rome)
+# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.10)
+Versione: v1.10 — 2026-12-03 23:32 (Europe/Rome)
 Stato: **lettura di un tag Bambu verificata su hardware reale (RC522 + S2 mini, §31)**; lettura tag Bambu e scelta dello slot (bobina esterna o slot 1-4 BMCU) implementate nel firmware e compilate per ESP32-S2 e ESP32-S3 (lolin_s3_mini, esp32-s3-devkitc-1); dal 2026-11-30 anche con lettore RC522 al posto del PN532 (§21), compilato ma non provato; decodifica e derivazione chiavi provate su PC con vettori noti; **non ancora provati: invio MQTT, A1+BMCU, PN532, tag NTAG OpenSpool**.
 
 Il file è completo e autosufficiente: si legge da solo, senza altri file e senza conoscere le conversazioni precedenti.
@@ -363,7 +363,26 @@ Rollback: `git revert` del commit v1.09; oppure continuare a compilare con ESPHo
 5. Nessuna pull request verso spuder/OpenSpool, solo su richiesta.
 (Sostituisce il §30.)
 
+## 34. WI-FI ASSOCIATO CON ESPHOME 2026.11.2; BUG NEI LOG DEI SELECT — NOVITÀ v1.10 (2026-12-03)
+Log inviato dall'utente (23:29:36-23:29:46) con il firmware compilato con ESPHome 2026.11.2:
+- VERIFICATO su hardware: `RC522 trovato, VersionReg=0x88` (RC522 reale, chiude il punto aperto sulla riga di avvio); `setup() finished successfully!`; ESPHome 2026.11.2, progetto spuder.openspool 1.21.2, chip ESP32-S2 rev1.0.
+- VERIFICATO: il Wi-Fi si associa. Rete usata: l'hotspot del telefono dell'utente (SSID `motorola edge 20`, canale 6, -47 dB): primo tentativo `Auth Expired`, secondo tentativo `Connected` (dopo circa 3 s). Con ESPHome 2025.8.1 lo stesso tipo di rete (hotspot, altro router) non si associava mai. Conclusione (ipotesi forte, non provata a fondo): la causa era lo stack Wi-Fi/ESP-IDF della versione 2025.8.1. NON ancora provato: la rete di casa (FASTGate 7, SSID `Xiaomi_1C92`) con la 2026.11.2.
+- Log: `Missing Bambu Credentials, skipping mqtt connect` = normale finché non si inseriscono IP, numero di serie e codice LAN della stampante nella pagina web (`openspool-4b3638.local`).
+- Il LED RMT non ha più dato l'avviso di 100 ms.
+Bug trovato nel porting v1.09 e corretto: nei log all'avvio compaiono caratteri illeggibili (`Unknown temperatures for ABS: H��?`, `Color ��?`). Causa: nelle righe `ESP_LOG*("%s", ...)` avevo passato a `%s` direttamente la std::string di `bambulabs::sel_state(...)` (tolto `.c_str()`): comportamento indefinito. Prima (v1.09): `bambulabs::sel_state(id(filament_color))`; ora: `bambulabs::sel_state(id(filament_color)).c_str()` in tutte le 12 righe di log in `conf.d/filament.yaml` (1) e `conf.d/automation.yaml` (11). Gli usi dentro JSON (`root["brand"]`, `print["tray_type"]`) usano la std::string e sono corretti (ArduinoJson la copia). Compilato: build OK con ESPHome 2026.11.2, flash 1.108.042 B (60,4 %). Non ricompilato con 2025.8.1 dopo questa correzione (modifica solo di formato dei log). Non ancora verificato a runtime il nuovo testo dei log.
+Nota: `Unknown temperatures for ABS` all'avvio è un avviso preesistente del progetto originale (marca 'Generic' senza temperature predefinite), non un errore del porting.
+Firmware consegnato: `firmware_rc522_s2mini_esphome2026.11.2_v2.factory.bin` (cartella di lavoro della sessione, non nel repo).
+
+## 35. PUNTI APERTI AGGIORNATI (v1.10)
+1. Flashare il firmware v2 (2026.11.2, log corretti) e provare la rete di casa (FASTGate 7): se non si associa, impostare il router come da §29 (WPA2 AES, canale 1-11, 20 MHz, bande separate).
+2. Aprire `openspool-4b3638.local` (o l'IP dal router), inserire IP, numero di serie e codice LAN della stampante (la A1 deve avere LAN Mode + Developer Mode), scegliere "Slot 1" e leggere una bobina: verificare MQTT (ams_id 0 / tray_id 0-3 sulla BMCU), LED verde, rimozione tag, tag NTAG OpenSpool.
+3. Verificare a runtime i select dopo il porting (`sel_state`) e il testo dei log.
+4. Compilare con la 2026.11.2 anche PN532 S2, S3 e DevKitC.
+5. Nessuna pull request verso spuder/OpenSpool, solo su richiesta.
+(Sostituisce il §33.)
+
 ## STORICO MODIFICHE
+- 2026-12-03 23:32 — v1.10: aggiunte le sezioni 34-35 (Wi-Fi associato con 2026.11.2, riga RC522 verificata, correzione dei log dei select). Prima (v1.09): Wi-Fi non associato, 2026.11.2 non provata su scheda, log con caratteri illeggibili. Ora: Wi-Fi associato su hotspot con la 2026.11.2, log corretti. Perché: nuovo log dell'utente. Le sezioni 1-33 e la cronologia seguente sono quelle della v1.09, riportate per intero.
 - 2026-12-03 23:24 — v1.09: aggiunte le sezioni 32-33 (stesso errore Wi-Fi su altro router, porting a ESPHome 2026.11.2, compatibilità con 2025.8.1). Prima (v1.08): solo ESPHome 2025.8.1, firmware con Wi-Fi non associato e ipotesi sul router. Ora: la causa non è il router; la configurazione compila con 2025.8.1 e 2026.11.2. Perché: richiesta dell'utente dopo la domanda sulla versione. Le sezioni 1-31 e la cronologia seguente sono quelle della v1.08, riportate per intero.
 - 2026-12-03 22:22 — v1.08: aggiunte le sezioni 29-30 (Wi-Fi ancora non associato, improv-serial). Prima (v1.07): potenza 17 dBm, esito non noto. Ora: esito noto (non basta), improv-serial abilitato in `lolin_s2_mini_rc522.yaml`. Perché: nuovo log dell'utente. Le sezioni 1-28 e la cronologia seguente sono quelle della v1.07, riportate per intero.
 - 2026-12-03 22:11 — v1.07: aggiunte le sezioni 27-28 (primo avvio su hardware, problema Wi-Fi, potenza 17 dBm). Prima (v1.06): S2 mini RC522 con `output_power: 10`, mai avviata su hardware. Ora: avviata dall'utente, Wi-Fi non si associa; potenza portata a 17 dBm (da verificare). Le sezioni 1-26 e la cronologia seguente sono quelle della v1.06, riportate per intero.

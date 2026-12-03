@@ -260,7 +260,7 @@ script:
         }
       }
       else {
-        ESP_LOGE("main", "Unknown filament type: %s", bambulabs::sel_state(id(filament_type)));
+        ESP_LOGE("main", "Unknown filament type: %s", bambulabs::sel_state(id(filament_type)).c_str());
       }
 - id: generate_filament_temperatures
   then:
@@ -282,7 +282,7 @@ script:
               id(filament_min_temp).publish_state(200);
               id(filament_max_temp).publish_state(250);
             } else {
-              ESP_LOGW("main", "Unknown temperatures for TPU: %s", bambulabs::sel_state(id(filament_brand)));
+              ESP_LOGW("main", "Unknown temperatures for TPU: %s", bambulabs::sel_state(id(filament_brand)).c_str());
               id(filament_min_temp).publish_state(200);
               id(filament_max_temp).publish_state(250);
             }
@@ -292,7 +292,7 @@ script:
               id(filament_min_temp).publish_state(190);
               id(filament_max_temp).publish_state(240);
             } else {
-              ESP_LOGW("main", "Unknown temperatures for PLA: %s", bambulabs::sel_state(id(filament_brand)));
+              ESP_LOGW("main", "Unknown temperatures for PLA: %s", bambulabs::sel_state(id(filament_brand)).c_str());
               id(filament_min_temp).publish_state(190);
               id(filament_max_temp).publish_state(240);
             }
@@ -302,7 +302,7 @@ script:
               id(filament_min_temp).publish_state(220);
               id(filament_max_temp).publish_state(270);
             } else {
-              ESP_LOGW("main", "Unknown temperatures for PETG: %s", bambulabs::sel_state(id(filament_brand)));
+              ESP_LOGW("main", "Unknown temperatures for PETG: %s", bambulabs::sel_state(id(filament_brand)).c_str());
               id(filament_min_temp).publish_state(220);
               id(filament_max_temp).publish_state(270);
             }
@@ -311,7 +311,7 @@ script:
             if (bambulabs::sel_state(id(filament_brand)) == "Generic") {
               //TODO: find temps for ASA
             } else {
-              ESP_LOGW("main", "Unknown temperatures for ASA: %s", bambulabs::sel_state(id(filament_brand)));
+              ESP_LOGW("main", "Unknown temperatures for ASA: %s", bambulabs::sel_state(id(filament_brand)).c_str());
             }
           }
           else if (bambulabs::sel_state(id(filament_type)) == "ABS") {
@@ -319,7 +319,7 @@ script:
               id(filament_min_temp).publish_state(240);
               id(filament_max_temp).publish_state(280);
             } else {
-              ESP_LOGW("main", "Unknown temperatures for ABS: %s", bambulabs::sel_state(id(filament_brand)));
+              ESP_LOGW("main", "Unknown temperatures for ABS: %s", bambulabs::sel_state(id(filament_brand)).c_str());
             }
           }
           else if (bambulabs::sel_state(id(filament_type)) == "PVA") {
@@ -327,7 +327,7 @@ script:
               id(filament_min_temp).publish_state(190);
               id(filament_max_temp).publish_state(240);
             } else {
-              ESP_LOGW("main", "Unknown temperatures for PVA: %s", bambulabs::sel_state(id(filament_brand)));
+              ESP_LOGW("main", "Unknown temperatures for PVA: %s", bambulabs::sel_state(id(filament_brand)).c_str());
               id(filament_min_temp).publish_state(190);
               id(filament_max_temp).publish_state(240);
             }
@@ -337,7 +337,7 @@ script:
               id(filament_min_temp).publish_state(190);
               id(filament_max_temp).publish_state(240);
             } else {
-              ESP_LOGW("main", "Unknown temperatures for PA-CF: %s", bambulabs::sel_state(id(filament_brand)));
+              ESP_LOGW("main", "Unknown temperatures for PA-CF: %s", bambulabs::sel_state(id(filament_brand)).c_str());
               id(filament_min_temp).publish_state(190);
               id(filament_max_temp).publish_state(240);
             }
@@ -346,7 +346,7 @@ script:
             if (bambulabs::sel_state(id(filament_brand)) == "Generic") {
               //TODO: find temps for PC
             } else {
-              ESP_LOGW("main", "Unknown temperatures for PC: %s", bambulabs::sel_state(id(filament_brand)));
+              ESP_LOGW("main", "Unknown temperatures for PC: %s", bambulabs::sel_state(id(filament_brand)).c_str());
             }
           }
           else if (bambulabs::sel_state(id(filament_type)) == "PA") {
@@ -354,13 +354,13 @@ script:
               id(filament_min_temp).publish_state(190);
               id(filament_max_temp).publish_state(240);
             } else {
-              ESP_LOGW("main", "Unknown temperatures for PA: %s", bambulabs::sel_state(id(filament_brand)));
+              ESP_LOGW("main", "Unknown temperatures for PA: %s", bambulabs::sel_state(id(filament_brand)).c_str());
               id(filament_min_temp).publish_state(190);
               id(filament_max_temp).publish_state(240);
             }
           }
           else {
-            ESP_LOGW("main", "Unknown filament type: %s", bambulabs::sel_state(id(filament_type)));
+            ESP_LOGW("main", "Unknown filament type: %s", bambulabs::sel_state(id(filament_type)).c_str());
           }
 
 esphome:

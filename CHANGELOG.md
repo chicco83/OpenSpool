@@ -1,6 +1,9 @@
 # CHANGELOG — OpenSpool fork con lettura tag Bambu Lab
-Versione documento: v1.09 — 2026-12-03 23:24 (Europe/Rome)
+Versione documento: v1.10 — 2026-12-03 23:32 (Europe/Rome)
 File cronologico: si aggiungono voci datate in cima, non si cancella nulla.
+
+## 2026-12-03 — v1.10 — Correzione dei log dei select e Wi-Fi associato con ESPHome 2026.11.2
+Cosa è cambiato, perché, prima/dopo: prima (v1.09) nelle 12 righe `ESP_LOG*("%s", ...)` di `conf.d/filament.yaml` e `conf.d/automation.yaml` si passava a `%s` la std::string di `bambulabs::sel_state(...)` (comportamento indefinito; sul log dell'utente: `Unknown temperatures for ABS: H��?`, `Color ��?`); ora si passa `.c_str()`. Build OK 2026.11.2, flash 1.108.042 B (60,4 %). Verifica dell'utente (23:29): con il firmware 2026.11.2 il RC522 è riconosciuto (`VersionReg=0x88`) e il Wi-Fi si associa all'hotspot del telefono (`Auth Expired` al primo tentativo, `Connected` al secondo), mentre con la 2025.8.1 non si associava mai. Non provato: rete di casa FASTGate 7, MQTT, A1+BMCU, nuovo testo dei log, ricompilazione con 2025.8.1 dopo la correzione.
 
 ## 2026-12-03 — v1.09 — Porting a ESPHome 2026.11.2 (compatibile anche con 2025.8.1)
 Cosa è cambiato, perché, prima/dopo: prima la configurazione compilava solo con ESPHome 2025.8.1 (versione del progetto originale); con la 2026.11.2 falliva. Ora compila con entrambe. Modifiche: `conf.d/led-external.yaml` (aggiunto l'effetto mancante 'Breathing Green'; `esphome::light::ESPColor` → `Color`); `firmware/bambu.h` (nuova `bambulabs::sel_state(id(x))`: usa `current_option()` se c'è, `.state` altrimenti); `conf.d/automation.yaml`, `filament.yaml`, `pn532_rfid-solo.yaml`, `rc522_rfid-solo.yaml` (circa 40 usi di `id(x).state` e `.state.c_str()` dei select `bambu_model`, `bambu_target_slot`, `filament_brand`, `filament_color`, `filament_type`, `filament_variant` sostituiti con `bambulabs::sel_state(...)`). Perché: l'utente ha chiesto perché si usasse una versione così vecchia e voleva provarne una nuova; il Wi-Fi della scheda non si associa nemmeno con un secondo router (`Connection timeout`, `Association Leave`, `Auth Leave`), quindi si prova uno stack Wi-Fi più recente. Misure: RC522 S2 mini con 2026.11.2: flash 1.108.042 B (60,4 %), RAM 129.560 B (75,3 %); con 2025.8.1: RC522 S2 mini 1.221.549 B (66,6 %), PN532 S2 mini 1.226.025 B (66,8 %). Non provato: su scheda; PN532 S2/S3/DevKitC con la 2026.11.2. Avviso residuo: `rgb_order` deprecato (rimozione 2027.3.0). Rollback: `git revert` del commit; o compilare con 2025.8.1.
@@ -67,6 +70,7 @@ Rollback: `git revert` del commit; oppure rimettere i commenti `external_compone
 Nessun codice: contesto, layout dei tag Bambu, derivazione chiavi, piano (vedi CONTEXT, sezioni 1-12).
 
 ## Storico del documento
+- 2026-12-03 v1.10: aggiunta la voce sulla correzione dei log e sul Wi-Fi associato.
 - 2026-12-03 v1.09: aggiunta la voce sul porting a ESPHome 2026.11.2.
 - 2026-12-03 v1.08: aggiunta la voce su improv-serial.
 - 2026-12-03 v1.07: aggiunta la voce sulla potenza Wi-Fi.
