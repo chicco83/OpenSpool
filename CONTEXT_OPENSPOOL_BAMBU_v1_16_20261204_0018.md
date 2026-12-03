@@ -1,5 +1,5 @@
-# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.15)
-Versione: v1.15 — 2026-12-04 00:15 (Europe/Rome)
+# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.16)
+Versione: v1.16 — 2026-12-04 00:18 (Europe/Rome)
 Stato: **lettura di un tag Bambu verificata su hardware reale (RC522 + S2 mini, §31)**; lettura tag Bambu e scelta dello slot (bobina esterna o slot 1-4 BMCU) implementate nel firmware e compilate per ESP32-S2 e ESP32-S3 (lolin_s3_mini, esp32-s3-devkitc-1); dal 2026-11-30 anche con lettore RC522 al posto del PN532 (§21), compilato ma non provato; decodifica e derivazione chiavi provate su PC con vettori noti; **non ancora provati: invio MQTT, A1+BMCU, PN532, tag NTAG OpenSpool**.
 
 Il file è completo e autosufficiente: si legge da solo, senza altri file e senza conoscere le conversazioni precedenti.
@@ -459,7 +459,20 @@ Non è stato chiarito cosa intendesse l'utente per «varianti successive» da ca
 4. Compilare con la 2026.11.2 le varianti PN532 e S3. Nessuna pull request verso spuder/OpenSpool, solo su richiesta.
 (Sostituisce il §43.)
 
+## 46. AMBITO DEL FORK: SOLO RC522 SU S2 MINI — NOVITÀ v1.16 (2026-12-04)
+Decisione dell'utente: «manteniamo il nostro fork solo per rc522». Chiarita con due domande (risposte dell'utente): (1) cosa togliere: «Nulla, solo documentare»; (2) quali schede RC522 restano: «Solo S2 mini».
+Regola da ora: il fork supporta, compila e testa solo `firmware/lolin_s2_mini_rc522.yaml` (lettore RC522, scheda Lolin S2 mini, ESPHome 2026.11.2). Nessun file è stato cancellato: restano nel repo, NON mantenuti e NON verificati dopo il porting a ESPHome 2026.11.2: le varianti PN532 (`lolin_s2_mini.yaml`, `lolin_s3_mini.yaml`, `esp32-s3-devkitc-1.yaml`, `common.yaml`, `conf.d/pn532_rfid-solo.yaml`, `conf.d/pn532_rfid-ams.yaml`, `components/pn532`) e la variante `lolin_s3_mini_rc522.yaml`. Verificato in precedenza solo con ESPHome 2025.8.1 (prima del porting) la compilazione di S2 PN532, S3 e DevKitC; il porting ha modificato `conf.d/pn532_rfid-solo.yaml` e `automation.yaml` (condivisi) senza ricompilare quelle varianti.
+Non toccata la pipeline `.github/workflows/esphome.yaml` (compila le schede originali con ESPHome 2025.8.1): potrebbe fallire sul fork; non verificato.
+CLAUDE.md aggiornato con la regola. Se in futuro si vuole togliere il codice PN532 o ricompilare le altre schede, va deciso esplicitamente.
+
+## 47. PUNTI APERTI AGGIORNATI (v1.16)
+1. Flashare la v5 (2026.11.2, identità fork) e controllare nel log mDNS `chicco83.openspool` / `1.21.2-bambu.1`.
+2. Inserire IP, numero di serie e codice LAN della stampante (A1 con LAN Mode + Developer Mode), "Slot 1", leggere una bobina: MQTT, ams_id 0 / tray_id 0-3 sulla BMCU, LED verde, rimozione tag, tag NTAG; inviare il log con l'IP assegnato dal router.
+3. Decidere cosa fare della pipeline `.github/workflows/esphome.yaml` e di `conf.d/update.yaml` (puntano al progetto originale). Nessuna pull request verso spuder/OpenSpool, solo su richiesta.
+(Sostituisce il §45.)
+
 ## STORICO MODIFICHE
+- 2026-12-04 00:18 — v1.16: aggiunte le sezioni 46-47 (ambito del fork: solo RC522 su S2 mini). Prima (v1.15): nessuna dichiarazione sull'ambito, tutte le varianti nel repo. Ora: solo `lolin_s2_mini_rc522.yaml` mantenuta, le altre restano nel repo non mantenute. Perché: decisione dell'utente. Le sezioni 1-45 e la cronologia seguente sono quelle della v1.15, riportate per intero.
 - 2026-12-04 00:15 — v1.15: aggiunte le sezioni 44-45 (porting ripristinato). Prima (v1.14): codice a `7ef7966`, senza porting. Ora: codice a `7170813` (porting 2026.11.2 + identità fork). Perché: richiesta dell'utente. Le sezioni 1-43 e la cronologia seguente sono quelle della v1.14, riportate per intero.
 - 2026-12-04 00:12 — v1.14: aggiunte le sezioni 42-43 (ritorno al config flashato). Prima (v1.13): codice con porting 2026.11.2 e identità del fork. Ora: codice a `7ef7966` + documenti completi (storia riportata per intero). Perché: richiesta dell'utente. Le sezioni 1-41 e la cronologia seguente sono quelle della v1.13, riportate per intero.
 - 2026-12-04 00:08 — v1.13: aggiunte le sezioni 40-41 (identità del fork nel firmware). Prima (v1.12): `spuder.openspool`, `1.21.2`, URL di spuder. Ora: `chicco83.openspool`, `1.21.2-bambu.1`, URL chicco83/OpenSpool. Perché: richiesta dell'utente. Le sezioni 1-39 e la cronologia seguente sono quelle della v1.12, riportate per intero.

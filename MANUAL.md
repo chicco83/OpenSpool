@@ -1,5 +1,5 @@
 # MANUAL — OpenSpool con lettura tag Bambu Lab
-Versione: v1.15 — 2026-12-04 00:15 (Europe/Rome)
+Versione: v1.16 — 2026-12-04 00:18 (Europe/Rome)
 Stato: lettura di un tag Bambu **verificata su hardware reale** (RC522 + S2 mini, 2026-12-03); invio MQTT alla stampante, scelta dello slot sulla BMCU, PN532 e tag NTAG **non ancora provati**.
 
 ## 1. A cosa serve
@@ -49,6 +49,9 @@ Funzioni identiche al PN532 per la lettura (tag Bambu e tag NTAG OpenSpool, sele
 ### Impostare il Wi-Fi via USB (improv-serial, variante RC522 S2 mini)
 Con la scheda collegata via USB apri `web.esphome.io` (Chrome o Edge), scegli "Connect" e la porta della scheda: se il firmware lo supporta compare l'impostazione del Wi-Fi (nome rete a 2,4 GHz e password), senza usare il punto di accesso "OpenSpool". Non ancora provato su scheda. Prova alternativa per capire se il problema è il router: crea un hotspot a 2,4 GHz dal telefono e collega la scheda a quello.
 
+### Schede supportate dal fork
+Il fork supporta e compila solo `firmware/lolin_s2_mini_rc522.yaml` (RC522 + Lolin S2 mini). Le altre varianti (PN532, S3 mini RC522, DevKitC) restano nel repository ma non sono mantenute né ricompilate dopo il porting a ESPHome 2026.11.2.
+
 ### Versioni di ESPHome
 Compila con ESPHome **2026.11.2** (porting del 2026-12-03, Python 3.12): `cd firmware && esphome compile lolin_s2_mini_rc522.yaml`. Il progetto originale usava la 2025.8.1: la configurazione compila anche con quella (verificato il 2026-12-03 sui commit del porting, non ricontrollato dopo l'identità del fork). Se cambi versione, cancella prima `firmware/.esphome/build/openspool`, altrimenti la compilazione fallisce.
 
@@ -87,6 +90,7 @@ Se nel log compaiono `Association Expired`, `Connection timeout` o `Association 
 Leggere il tag con l'app m0h31h31 e scrivere un adesivo NTAG215 in formato OpenSpool.
 
 ## Storico modifiche
+- 2026-12-04 00:18 — v1.16: aggiunto "Schede supportate dal fork" nel §3c. Prima: nessuna indicazione. Ora: solo RC522 + S2 mini mantenuta.
 - 2026-12-04 00:15 — v1.15: "Versioni di ESPHome" riportato alla 2026.11.2. Prima (v1.14): solo 2025.8.1, 2026.11.2 non compilava. Ora: 2026.11.2 (porting ripristinato su richiesta dell'utente).
 - 2026-12-04 00:12 — v1.14: "Versioni di ESPHome" riscritto. Prima: la 2026.11.2 compilava ed era consigliata per l'S2 mini. Ora: solo la 2025.8.1 (porting tolto dal codice su richiesta dell'utente, resta nella cronologia git). Perché: ritorno al config flashato (17 dBm + improv-serial).
 - 2026-12-04 00:08 — v1.13: il firmware si presenta come progetto `chicco83.openspool` versione `1.21.2-bambu.1` (prima `spuder.openspool` `1.21.2`); nessun cambio d'uso.
