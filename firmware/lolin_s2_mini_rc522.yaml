@@ -19,8 +19,12 @@ substitutions:
   ## rfid1_ss_pin: GPIO08
 
 # D1 Mini S2 Boards will reboot when doing tasks like writing to PN532 unless wifi power is reduced
+# 2026-12-03: variante RC522 (sola lettura, nessuna scrittura PN532): potenza Wi-Fi alzata da 10 a 17 dBm.
+# Motivo: con 10 dBm la scheda non riusciva ad associarsi al router (log: reason='Association Expired',
+# rete vista con segnale pieno). Se compaiono riavvii (brownout) tornare a 10.
+# Versione precedente: wifi: output_power: 10
 wifi:
-  output_power: 10 # https://github.com/esphome/issues/issues/3988#issuecomment-1449954758
+  output_power: 17
   
 packages: 
   openspool-mini: !include openspool-mini-rc522.yaml

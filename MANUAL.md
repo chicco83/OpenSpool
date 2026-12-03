@@ -1,5 +1,5 @@
 # MANUAL — OpenSpool con lettura tag Bambu Lab
-Versione: v1.06 — 2026-12-03 20:07 (Europe/Rome)
+Versione: v1.07 — 2026-12-03 22:11 (Europe/Rome)
 Stato: lettura tag Bambu e scelta dello slot implementate e compilate, **non ancora provate su hardware reale**.
 
 ## 1. A cosa serve
@@ -40,6 +40,12 @@ Cablaggio (alimentazione 3,3 V, mai 5 V):
 | IRQ | non collegato | non collegato |
 Funzioni identiche al PN532 per la lettura (tag Bambu e tag NTAG OpenSpool, select "Target Slot", MQTT). Differenze: solo lettura (niente pulsante "Write NFC"), il campo del RC522 è corto (avvicinare il tag a circa 3 cm), un solo tag alla volta. All'avvio il log deve dire `RC522 trovato, VersionReg=0x92` (valori validi 0x91, 0x92, 0x88); se dice `RC522 non risponde` controllare cablaggio e alimentazione. Non ancora provato su hardware.
 
+## 3c. Primo avvio e Wi-Fi
+1. Collegati alla rete Wi-Fi "OpenSpool" (senza password) e apri `http://192.168.4.1` (con `http://`, non `https`).
+2. Scegli la tua rete a 2,4 GHz (l'ESP32-S2 non usa il 5 GHz), inserisci la password e salva: la scheda si riavvia e la rete OpenSpool sparisce.
+3. Ricollegati alla tua rete e apri la pagina della scheda (IP dal router, oppure `http://openspool-xxxxxx.local`).
+4. Se la rete OpenSpool non sparisce, la scheda non riesce a collegarsi al router. Dal log (ESPHome Web, "Logs") cerca la riga `reason=`: `Association Expired` = il router non risponde (provare la potenza Wi-Fi più alta, già a 17 dBm nella variante RC522 S2 mini dal 2026-12-03, e le impostazioni del router: WPA2-PSK AES, canale fisso 1-11, 20 MHz, niente Wi-Fi 6 e niente WPA3 obbligatorio sul 2,4 GHz); un errore di autenticazione = password errata.
+
 ## 4. Uso
 1. Avvicinare la bobina Bambu al PN532.
 2. Nei log compare `Bambu tag: PLA (PLA Basic) id=GFA00 peso=1000g diametro=1.75mm`.
@@ -72,6 +78,7 @@ Funzioni identiche al PN532 per la lettura (tag Bambu e tag NTAG OpenSpool, sele
 Leggere il tag con l'app m0h31h31 e scrivere un adesivo NTAG215 in formato OpenSpool.
 
 ## Storico modifiche
+- 2026-12-03 22:11 — v1.07: aggiunto il §3c (primo avvio e Wi-Fi). Prima: nessuna guida al primo avvio. Ora: procedura e diagnosi `Association Expired`.
 - 2026-12-03 20:07 — v1.06: nel §3b aggiunto il riferimento allo schema visuale in `docs/`. Prima: solo tabella. Ora: tabella + schema SVG/PNG.
 - 2026-11-30 12:44 — v1.04: aggiunta la sezione 3b (RC522) e aggiornato §5. Prima: solo PN532. Ora: anche RC522 (sola lettura). `bambu_tag.h` spostato in `components/nfc/`.
 - 2026-11-28 19:35 — v1.03: §3 aggiornato, compilate anche le due schede ESP32-S3. Prima: indicate come non compilate. Ora: compilano.

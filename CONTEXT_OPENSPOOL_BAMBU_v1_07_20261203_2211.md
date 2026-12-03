@@ -1,5 +1,5 @@
-# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.06)
-Versione: v1.06 — 2026-12-03 20:07 (Europe/Rome)
+# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.07)
+Versione: v1.07 — 2026-12-03 22:11 (Europe/Rome)
 Stato: lettura tag Bambu e scelta dello slot (bobina esterna o slot 1-4 BMCU) implementate nel firmware e compilate per ESP32-S2 e ESP32-S3 (lolin_s3_mini, esp32-s3-devkitc-1); dal 2026-11-30 anche con lettore RC522 al posto del PN532 (§21), compilato ma non provato; decodifica e derivazione chiavi provate su PC con vettori noti; **nessuna prova ancora su hardware reale (ESP32 + PN532 + tag Bambu) né sulla A1+BMCU**.
 
 Il file è completo e autosufficiente: si legge da solo, senza altri file e senza conoscere le conversazioni precedenti.
@@ -300,7 +300,25 @@ Richiesta: "creami uno schema di cablaggio visuale stile Fritzing". Creato lo sc
 6. Opzionale: schema anche per S3 mini / PN532; file Fritzing .fzz vero; test salvato nel repo per `slot_to_ids`; scrittura NDEF con RC522 (non implementata).
 (Sostituisce il §24.)
 
+## 27. PRIMO AVVIO SU HARDWARE E PROBLEMA WI-FI — NOVITÀ v1.07 (2026-12-03)
+Fatti dichiarati dall'utente / dal log inviato:
+- L'utente ha flashato `firmware.factory.bin` (RC522, S2 mini, `main` al commit `a9307c2`) e vede la rete Wi-Fi "OpenSpool" (punto di accesso di configurazione, IP 192.168.4.1, `captive_portal` attivo).
+- Dopo aver inserito le credenziali del suo router la rete OpenSpool non è sparita e non riusciva più a collegarsi.
+- Log di avvio inviato (22:10): la scheda vede la rete `Xiaomi_1C92` con segnale pieno, tenta la connessione e fallisce ripetutamente con `Disconnected ... reason='Association Expired'` / `Connecting to network failed`. Non compaiono righe del RC522 (`RC522 trovato`) nelle righe ricevute: il log inviato era parziale, il driver non è stato ancora verificato.
+Diagnosi (ipotesi, NON verificata): `Association Expired` = il router non risponde alla richiesta di associazione (non è password errata, che darebbe un errore di autenticazione). `lolin_s2_mini_rc522.yaml` copiava dal PN532 `wifi: output_power: 10` (10 dBm, pensato per evitare riavvii in scrittura PN532): con potenza bassa la scheda sente bene il router ma il router può non sentire lei.
+Correzione fatta: `lolin_s2_mini_rc522.yaml` v1.01: `wifi: output_power: 17` (la riga precedente `output_power: 10` è lasciata come commento datato). Compilato: OK, flash 1.213.085 B (66,1 %), RAM invariata; nel codice generato compare `set_output_power(17.0f)`. Il file PN532 `lolin_s2_mini.yaml` NON è stato toccato (resta 10). Rischio noto: possibili riavvii per brownout con potenza alta su alcune S2 mini; in tal caso tornare a 10 o, meglio, alimentare da una porta/alimentatore robusto.
+Se 17 dBm non basta (da provare lato router, senza reflash): impostare il Wi-Fi 2,4 GHz in WPA2-PSK (AES) solo, canale fisso 1-11, larghezza 20 MHz, disattivare Wi-Fi 6 (802.11ax) sul 2,4 GHz e WPA3/PMF obbligatorio, controllare filtri MAC e numero massimo di client; tenere la scheda vicina al router. Altra opzione non implementata: abilitare `improv-serial` (riga commentata nei file delle schede) per impostare il Wi-Fi via USB da ESPHome Web.
+
+## 28. PUNTI APERTI AGGIORNATI (v1.07)
+1. Flashare il nuovo firmware (potenza 17 dBm) e verificare nel log che compaia `Connected`/IP; se resta `Association Expired`, provare le impostazioni del router elencate nel §27.
+2. Mandare la riga `RC522 trovato, VersionReg=0x..` (o l'errore) dal log di avvio.
+3. Prova con bobina Bambu (`Bambu tag: ...`, LED verde) e con tag NTAG OpenSpool.
+4. LAN Mode + Developer Mode sulla A1; prova dello slot sulla A1+BMCU (ams_id 0 / tray_id 0-3 da confermare).
+5. Eventuale `improv-serial`, pull request verso spuder/OpenSpool (solo su richiesta), scrittura NDEF con RC522 (non implementata).
+(Sostituisce il §26.)
+
 ## STORICO MODIFICHE
+- 2026-12-03 22:11 — v1.07: aggiunte le sezioni 27-28 (primo avvio su hardware, problema Wi-Fi, potenza 17 dBm). Prima (v1.06): S2 mini RC522 con `output_power: 10`, mai avviata su hardware. Ora: avviata dall'utente, Wi-Fi non si associa; potenza portata a 17 dBm (da verificare). Le sezioni 1-26 e la cronologia seguente sono quelle della v1.06, riportate per intero.
 - 2026-12-03 20:07 — v1.06: aggiunte le sezioni 25-26 (schema di cablaggio). Prima (v1.05): nessuno schema visuale, solo tabella nel MANUAL. Ora: SVG + PNG in `docs/`. Perché: richiesta dell'utente. Le sezioni 1-24 e la cronologia seguente sono quelle della v1.05, riportate per intero.
 - 2026-12-03 20:04 — v1.05: aggiunte le sezioni 23-24 (lavoro su main). Prima (v1.04): sviluppo sul ramo `ccr-45e183f0-11ftg7`, `main` fermo a `c060a06`. Ora: `main` = `4cf0f72`, si lavora solo su `main`. Perché: richiesta dell'utente. Le sezioni 1-22 e la cronologia seguente sono quelle della v1.04, riportate per intero.
 - 2026-11-30 12:44 — v1.04: aggiunte le sezioni 21-22 (RC522). Prima (v1.03): solo lettore PN532. Ora: anche RC522 (componente `rc522_nfc`, schede `*_rc522.yaml`), `bambu_tag.h` spostato in `components/nfc/`, `common.yaml` diviso in base + varianti. Perché: richiesta dell'utente di usare un RC522. Le sezioni 1-20 e la cronologia seguente sono quelle della v1.03, riportate per intero.

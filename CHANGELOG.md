@@ -1,6 +1,9 @@
 # CHANGELOG — OpenSpool fork con lettura tag Bambu Lab
-Versione documento: v1.06 — 2026-12-03 20:07 (Europe/Rome)
+Versione documento: v1.07 — 2026-12-03 22:11 (Europe/Rome)
 File cronologico: si aggiungono voci datate in cima, non si cancella nulla.
+
+## 2026-12-03 — v1.07 — Wi-Fi: potenza 17 dBm sulla variante RC522 per S2 mini
+Cosa è cambiato, perché, prima/dopo: `firmware/lolin_s2_mini_rc522.yaml`: `wifi: output_power` da 10 a 17 dBm (riga precedente lasciata come commento datato). Perché: primo avvio dell'utente su hardware reale; la scheda vede la rete del router con segnale pieno ma l'associazione fallisce (`reason='Association Expired'`); la potenza di 10 dBm era ereditata dalla variante PN532 per un problema di scrittura che nel RC522 (sola lettura) non c'è. Misure: build OK, flash 1.213.081 → 1.213.085 B, RAM invariata, `set_output_power(17.0f)` presente nel codice generato. Non verificato: che il nuovo valore risolva l'associazione. `lolin_s2_mini.yaml` (PN532) non modificato. Rischio: possibili riavvii per brownout (in tal caso tornare a 10). Rollback: rimettere `output_power: 10`. CONTEXT v1.07 con le alternative lato router (WPA2 only, canale fisso, 20 MHz, niente Wi-Fi 6/WPA3 obbligatorio) e l'ipotesi `improv-serial`.
 
 ## 2026-12-03 — v1.06 — Schema di cablaggio visuale RC522 + S2 mini
 Cosa è cambiato, perché, prima/dopo: prima il cablaggio era solo una tabella nel MANUAL (§3b); ora c'è anche uno schema visuale in stile Fritzing: `docs/cablaggio_rc522_s2mini_v1_00_20261203_2007.svg` (vettoriale, v1.00) e `docs/cablaggio_rc522_s2mini_v1_00_20261203_2007.png` (immagine). Perché: richiesta dell'utente. Nessuna modifica al firmware. Primo rendering con sovrapposizioni di testo, corrette e ricontrollate a vista. Limite: pin dell'S2 mini raggruppati nel disegno (sulla scheda sono sparsi, si cercano per etichetta); non è un file .fzz di Fritzing. Non provato su hardware reale. CONTEXT v1.06, MANUAL e CLAUDE.md aggiornati.
@@ -55,6 +58,7 @@ Rollback: `git revert` del commit; oppure rimettere i commenti `external_compone
 Nessun codice: contesto, layout dei tag Bambu, derivazione chiavi, piano (vedi CONTEXT, sezioni 1-12).
 
 ## Storico del documento
+- 2026-12-03 v1.07: aggiunta la voce sulla potenza Wi-Fi.
 - 2026-12-03 v1.06: aggiunta la voce sullo schema di cablaggio.
 - 2026-12-03 v1.05: aggiunta la voce sul passaggio a main.
 - 2026-11-30 v1.04: aggiunta la voce sul RC522.
