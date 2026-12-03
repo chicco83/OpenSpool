@@ -1,5 +1,5 @@
-# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.04)
-Versione: v1.04 — 2026-11-30 12:44 (Europe/Rome)
+# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.05)
+Versione: v1.05 — 2026-12-03 20:04 (Europe/Rome)
 Stato: lettura tag Bambu e scelta dello slot (bobina esterna o slot 1-4 BMCU) implementate nel firmware e compilate per ESP32-S2 e ESP32-S3 (lolin_s3_mini, esp32-s3-devkitc-1); dal 2026-11-30 anche con lettore RC522 al posto del PN532 (§21), compilato ma non provato; decodifica e derivazione chiavi provate su PC con vettori noti; **nessuna prova ancora su hardware reale (ESP32 + PN532 + tag Bambu) né sulla A1+BMCU**.
 
 Il file è completo e autosufficiente: si legge da solo, senza altri file e senza conoscere le conversazioni precedenti.
@@ -268,7 +268,23 @@ Incidente di sessione (nessun danno): uno script di documentazione lanciato con 
 8. Opzionale: test salvato nel repo per `slot_to_ids`.
 (Sostituisce il §20.)
 
+## 23. LAVORO SU `main` — NOVITÀ v1.05 (2026-12-03)
+Richiesta dell'utente: "porta il lavoro su main e usa solo quello". Motivo: l'utente ha clonato il repo (cartella Google Drive `G:\Il mio Drive\CRISTIANO\VIBE CODING\openspool`) e ha trovato solo `main`, senza manuale.
+Fatto e verificato: `origin/main` era a `c060a06` (ultimo commit del progetto originale), antenato del ramo `ccr-45e183f0-11ftg7`; eseguito fast-forward di `main` al commit `4cf0f72` e `git push origin main` riuscito; `git rev-parse` conferma che `main`, `origin/main` e il ramo coincidono (`4cf0f7266ea34e9248e8076a488473b5032b2065`). Nessuna pull request, nessun merge commit.
+Regola da ora: tutto il lavoro si fa e si pubblica su `main` (commit per nome file, `git pull --rebase`, push su `main`). Il ramo `ccr-45e183f0-11ftg7` resta sul remoto come copia ferma al commit `4cf0f72` e non si usa più. Per l'utente: nella cartella clonata basta `git pull` su `main` per avere MANUAL.md, CHANGELOG.md, CLAUDE.md, questo CONTEXT e `firmware/`.
+Trappola: il repo è su Google Drive: la sincronizzazione può rallentare/corrompere `.git` e le build ESPHome (`firmware/.esphome` è molto grande); compilare da una copia fuori da Drive (per esempio `C:\openspool`).
+
+## 24. PUNTI APERTI AGGIORNATI (v1.05)
+1. Cablare il RC522 sull'S2 mini (scheda consigliata: il D1 mini classico ESP8266 non è supportato), compilare `lolin_s2_mini_rc522.yaml`, caricare e inviare il log di avvio (`RC522 trovato, VersionReg=0x..`).
+2. Prova con bobina Bambu (`Bambu tag: ...`) e con tag NTAG OpenSpool.
+3. Prova dello slot sulla A1+BMCU (ams_id 0 / tray_id 0-3 da confermare).
+4. LAN Mode + Developer Mode sulla A1.
+5. Eventuale pull request verso spuder/OpenSpool (solo su richiesta).
+6. Opzionale: test salvato nel repo per `slot_to_ids`; scrittura NDEF con RC522 (non implementata).
+(Sostituisce il §22.)
+
 ## STORICO MODIFICHE
+- 2026-12-03 20:04 — v1.05: aggiunte le sezioni 23-24 (lavoro su main). Prima (v1.04): sviluppo sul ramo `ccr-45e183f0-11ftg7`, `main` fermo a `c060a06`. Ora: `main` = `4cf0f72`, si lavora solo su `main`. Perché: richiesta dell'utente. Le sezioni 1-22 e la cronologia seguente sono quelle della v1.04, riportate per intero.
 - 2026-11-30 12:44 — v1.04: aggiunte le sezioni 21-22 (RC522). Prima (v1.03): solo lettore PN532. Ora: anche RC522 (componente `rc522_nfc`, schede `*_rc522.yaml`), `bambu_tag.h` spostato in `components/nfc/`, `common.yaml` diviso in base + varianti. Perché: richiesta dell'utente di usare un RC522. Le sezioni 1-20 e la cronologia seguente sono quelle della v1.03, riportate per intero.
 - 2026-11-28 19:35 — v1.03: aggiunte le sezioni 19-20 (compilazione S3). Prima (v1.02): compilata solo la S2. Ora: compilate anche lolin_s3_mini e esp32-s3-devkitc-1. Perché: richiesta dell'utente. Le sezioni 1-18 e la cronologia seguente sono quelle della v1.02, riportate per intero.
 - 2026-11-28 19:10 — v1.02: aggiunte le sezioni 17-18 (scelta slot BMCU). Prima (v1.01): il firmware inviava sempre alla bobina esterna 255/254. Ora: select "Target Slot" con bobina esterna o slot 1-4 (0/0-3). Perché: richiesta dell'utente per usare la BMCU. Le sezioni 1-16 e la cronologia seguente sono quelle della v1.01, riportate per intero.

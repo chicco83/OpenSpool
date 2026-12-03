@@ -1,6 +1,10 @@
 # CHANGELOG — OpenSpool fork con lettura tag Bambu Lab
-Versione documento: v1.04 — 2026-11-30 12:44 (Europe/Rome)
+Versione documento: v1.05 — 2026-12-03 20:04 (Europe/Rome)
 File cronologico: si aggiungono voci datate in cima, non si cancella nulla.
+
+## 2026-12-03 — v1.05 — Lavoro portato su main
+Cosa è cambiato, perché, prima/dopo: prima `origin/main` era a `c060a06` (progetto originale) e tutto il lavoro stava sul ramo `ccr-45e183f0-11ftg7` (commit `4cf0f72`); ora `main` e `origin/main` sono a `4cf0f72` (fast-forward + push, verificato con `git rev-parse`). Perché: l'utente ha clonato il repo e ha trovato solo `main`, senza manuale; ha chiesto di lavorare solo su `main`. Regola da ora: commit e push solo su `main`; il ramo `ccr-45e183f0-11ftg7` non si usa più. Nessun cambiamento al codice. CONTEXT passato a v1.05, CLAUDE.md aggiornato.
+Rollback: `git revert` dei commit successivi a `4cf0f72` (il fast-forward non crea un commit di merge); per tornare a `c060a06` serve un force push, da fare solo su richiesta esplicita.
 
 ## 2026-11-30 — v1.04 — Supporto al lettore RC522 (MFRC522)
 Cosa è cambiato, perché, prima/dopo:
@@ -48,6 +52,7 @@ Rollback: `git revert` del commit; oppure rimettere i commenti `external_compone
 Nessun codice: contesto, layout dei tag Bambu, derivazione chiavi, piano (vedi CONTEXT, sezioni 1-12).
 
 ## Storico del documento
+- 2026-12-03 v1.05: aggiunta la voce sul passaggio a main.
 - 2026-11-30 v1.04: aggiunta la voce sul RC522.
 - 2026-11-28 19:35 v1.03: aggiunta la voce sulla compilazione S3.
 - 2026-11-28 19:10 v1.02: aggiunta la voce sulla scelta dello slot.
