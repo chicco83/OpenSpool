@@ -1,5 +1,5 @@
-# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.12)
-Versione: v1.12 — 2026-12-04 00:05 (Europe/Rome)
+# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.13)
+Versione: v1.13 — 2026-12-04 00:08 (Europe/Rome)
 Stato: **lettura di un tag Bambu verificata su hardware reale (RC522 + S2 mini, §31)**; lettura tag Bambu e scelta dello slot (bobina esterna o slot 1-4 BMCU) implementate nel firmware e compilate per ESP32-S2 e ESP32-S3 (lolin_s3_mini, esp32-s3-devkitc-1); dal 2026-11-30 anche con lettore RC522 al posto del PN532 (§21), compilato ma non provato; decodifica e derivazione chiavi provate su PC con vettori noti; **non ancora provati: invio MQTT, A1+BMCU, PN532, tag NTAG OpenSpool**.
 
 Il file è completo e autosufficiente: si legge da solo, senza altri file e senza conoscere le conversazioni precedenti.
@@ -413,7 +413,24 @@ Cosa ne deriva:
 4. Compilare con la 2026.11.2 anche PN532 S2, S3, DevKitC; opzionale: provare di nuovo la 2025.8.1 per capire se la versione contava. Nessuna pull request verso spuder/OpenSpool, solo su richiesta.
 (Sostituisce il §37.)
 
+## 40. IDENTITÀ DEL FORK NEL FIRMWARE — NOVITÀ v1.13 (2026-12-04)
+Richiesta dell'utente: i campi mDNS `project_name = spuder.openspool`, `project_version = 1.21.2`, `package_import_url = github://spuder/openspool/firmware/lolin_s2_mini_rc522.yaml@main` (visti nel log) erano ancora quelli del progetto originale.
+Modifiche (righe precedenti lasciate come commento datato):
+- `firmware/common_base.yaml`: `project.name` da `spuder.openspool` a `chicco83.openspool`; `project.version` da `${version}` (1.21.2) a `${version}-bambu.1` → `1.21.2-bambu.1`. La sostituzione `version` in `conf.d/version.yaml` NON è stata toccata (nel progetto originale la aggiorna la pipeline di rilascio). Il suffisso `-bambu.N` va incrementato a ogni versione del fork che si distribuisce.
+- `package_import_url` in `lolin_s2_mini.yaml`, `lolin_s2_mini_rc522.yaml`, `lolin_s3_mini.yaml`, `lolin_s3_mini_rc522.yaml`, `esp32-s3-devkitc-1.yaml`: da `github://spuder/openspool/firmware/<file>@main` a `github://chicco83/OpenSpool/firmware/<file>@main`. Serve all'adozione del dispositivo in ESPHome Dashboard.
+Non toccati: `conf.d/update.yaml` (tutto commentato, punta a spuder/openspool: se si riattiva va cambiato), la pipeline `.github/workflows/esphome.yaml`, i testi dei documenti sul progetto originale.
+Verifica: compilato `lolin_s2_mini_rc522.yaml` con ESPHome 2026.11.2: build OK, flash 1.108.070 B (60,4 %); nel codice generato `project: name: chicco83.openspool` e `set_package_import_url("github://chicco83/OpenSpool/firmware/lolin_s2_mini_rc522.yaml@main")`. Non compilate le altre quattro varianti dopo la modifica (cambia solo il testo dell'URL). Non provato su scheda (mDNS e adozione nel Dashboard). Rischio noto: cambiando nome progetto una scheda già in rete può comparire come dispositivo nuovo nel Dashboard/Home Assistant.
+Firmware consegnato: `firmware_rc522_s2mini_esphome2026.11.2_v4.factory.bin` (cartella di lavoro della sessione).
+
+## 41. PUNTI APERTI AGGIORNATI (v1.13)
+1. Flashare il firmware v4 e verificare nel log mDNS `project_name = chicco83.openspool`, `project_version = 1.21.2-bambu.1`.
+2. Inserire IP, numero di serie e codice LAN della stampante (A1 con LAN Mode + Developer Mode), "Slot 1", leggere una bobina: MQTT, ams_id 0 / tray_id 0-3 sulla BMCU, LED verde, rimozione tag, tag NTAG.
+3. Mandare un log con l'IP assegnato dal router.
+4. Compilare le altre varianti (PN532, S3) con le nuove etichette; decidere se aggiornare la pipeline di rilascio e `update.yaml`. Nessuna pull request verso spuder/OpenSpool, solo su richiesta.
+(Sostituisce il §39.)
+
 ## STORICO MODIFICHE
+- 2026-12-04 00:08 — v1.13: aggiunte le sezioni 40-41 (identità del fork nel firmware). Prima (v1.12): `spuder.openspool`, `1.21.2`, URL di spuder. Ora: `chicco83.openspool`, `1.21.2-bambu.1`, URL chicco83/OpenSpool. Perché: richiesta dell'utente. Le sezioni 1-39 e la cronologia seguente sono quelle della v1.12, riportate per intero.
 - 2026-12-04 00:05 — v1.12: aggiunte le sezioni 38-39 (Wi-Fi risolto riavviando il router). Prima (v1.11): causa Wi-Fi sconosciuta, ipotesi sul router/versione. Ora: risolto con il riavvio del router (dichiarato dall'utente), ipotesi sulla versione ESPHome indebolita. Le sezioni 1-37 e la cronologia seguente sono quelle della v1.11, riportate per intero.
 - 2026-12-03 23:59 — v1.11: aggiunte le sezioni 36-37 (dati del FASTGate 7, esito delle prove Wi-Fi). Prima (v1.10): ipotesi del punto di accesso attivo. Ora: ipotesi smentita, router specifico, firmware di prova con credenziali. Le sezioni 1-35 e la cronologia seguente sono quelle della v1.10, riportate per intero.
 - 2026-12-03 23:32 — v1.10: aggiunte le sezioni 34-35 (Wi-Fi associato con 2026.11.2, riga RC522 verificata, correzione dei log dei select). Prima (v1.09): Wi-Fi non associato, 2026.11.2 non provata su scheda, log con caratteri illeggibili. Ora: Wi-Fi associato su hotspot con la 2026.11.2, log corretti. Perché: nuovo log dell'utente. Le sezioni 1-33 e la cronologia seguente sono quelle della v1.09, riportate per intero.
