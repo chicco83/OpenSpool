@@ -1,6 +1,6 @@
-# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.07)
-Versione: v1.07 — 2026-12-03 22:11 (Europe/Rome)
-Stato: lettura tag Bambu e scelta dello slot (bobina esterna o slot 1-4 BMCU) implementate nel firmware e compilate per ESP32-S2 e ESP32-S3 (lolin_s3_mini, esp32-s3-devkitc-1); dal 2026-11-30 anche con lettore RC522 al posto del PN532 (§21), compilato ma non provato; decodifica e derivazione chiavi provate su PC con vettori noti; **nessuna prova ancora su hardware reale (ESP32 + PN532 + tag Bambu) né sulla A1+BMCU**.
+# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.08)
+Versione: v1.08 — 2026-12-03 22:22 (Europe/Rome)
+Stato: **lettura di un tag Bambu verificata su hardware reale (RC522 + S2 mini, §31)**; lettura tag Bambu e scelta dello slot (bobina esterna o slot 1-4 BMCU) implementate nel firmware e compilate per ESP32-S2 e ESP32-S3 (lolin_s3_mini, esp32-s3-devkitc-1); dal 2026-11-30 anche con lettore RC522 al posto del PN532 (§21), compilato ma non provato; decodifica e derivazione chiavi provate su PC con vettori noti; **non ancora provati: invio MQTT, A1+BMCU, PN532, tag NTAG OpenSpool**.
 
 Il file è completo e autosufficiente: si legge da solo, senza altri file e senza conoscere le conversazioni precedenti.
 
@@ -317,7 +317,32 @@ Se 17 dBm non basta (da provare lato router, senza reflash): impostare il Wi-Fi 
 5. Eventuale `improv-serial`, pull request verso spuder/OpenSpool (solo su richiesta), scrittura NDEF con RC522 (non implementata).
 (Sostituisce il §26.)
 
+## 29. WI-FI ANCORA NON ASSOCIATO CON 17 dBm — improv-serial — NOVITÀ v1.08 (2026-12-03)
+Log inviato dall'utente con il firmware a 17 dBm (22:18-22:19): la scheda vede `Xiaomi_1C92` con segnale pieno (▂▄▆█) ma la connessione continua a fallire con esiti diversi dal primo test: `Connection timeout` (dopo 30 s), `Association Leave`, `Auth Expired`, `Auth Leave`. Compare anche `rc522_nfc took a long time for an operation (108 ms)` (una volta, probabilmente l'inizializzazione in setup(); il limite consigliato da ESPHome è 30 ms; non è stata verificata la durata di update()).
+Conclusione: la sola potenza non era (o non era la sola) causa. Il router sembra rifiutare o ignorare le richieste in modo incostante. Ipotesi, NON verificate: (a) il telefono dell'utente era collegato al punto di accesso "OpenSpool" mentre la scheda provava il router: l'ESP32 ha una sola radio, il punto di accesso sta su un canale fisso e la ricerca del router può saltare tra canali e fallire; (b) router Xiaomi con Wi-Fi 6 / WPA3-PMF / canale automatico incompatibile con l'ESP32-S2; (c) credenziali salvate male dal portale.
+Correzione fatta (strada che evita il punto di accesso): `lolin_s2_mini_rc522.yaml` v1.02: `improv-serial` abilitato (prima commentato). Così il Wi-Fi si imposta via USB da ESPHome Web. Compilato: OK, flash 1.220.177 B (66,5 %; +7.092 B rispetto a 1.213.085), nel codice generato c'è `ImprovSerialComponent`. NON provato su scheda: da verificare che con la porta USB nativa dell'S2 mini (usata anche dal logger) ESPHome Web offra il pulsante per impostare il Wi-Fi.
+Prove diagnostiche consigliate (senza riflashare): (1) staccare telefono e PC dalla rete "OpenSpool" e aspettare un minuto; (2) creare un hotspot a 2,4 GHz dal telefono con nome e password semplici e provare a collegare la scheda a quello: se si collega, il problema è il router Xiaomi, non la scheda; (3) sul router: 2,4 GHz in WPA2-PSK (AES) soltanto, canale fisso 1-11, larghezza 20 MHz, Wi-Fi 6 disattivato sul 2,4 GHz, niente WPA3/PMF obbligatorio, niente filtro MAC.
+
+## 31. PRIMA LETTURA REALE DI UN TAG BAMBU — VERIFICATA SU HARDWARE (2026-12-03)
+Log inviato dall'utente (22:20:59-22:21:00), scheda S2 mini + RC522, firmware con potenza 17 dBm: `Bambu tag: PETG (PETG Matte) id=GFG03 peso=1000g diametro=1.75mm`; `Nuovo tag '9E-7A-AD-96' (SAK 0x08)`; payload JSON generato: `{"version":"1.0","protocol":"openspool","color_hex":"7F7E83FF","type":"PETG","min_temp":230,"max_temp":260,"brand":"Bambu","tray_info_idx":"GFG03","sub_brand":"PETG Matte","source":"bambu_rfid"}`; il filtro di "NFC Raw Data" ha ricevuto lo stesso JSON.
+Cosa risulta VERIFICATO su hardware reale (prima erano solo ipotesi o prove su PC):
+- il driver `rc522_nfc` comunica con il RC522 e seleziona un tag MiFare Classic (UID 4 byte, SAK 0x08);
+- la derivazione HKDF-SHA256 delle chiavi A dall'UID (salt `9a759cf2c4f7caff222cb9769b41bc96`, info `RFID-A\0`) e la mappatura chiave i-esima → settore i sono corrette: l'autenticazione dei settori 0 e 1 è riuscita su un tag Bambu vero;
+- il layout dei blocchi 1, 2, 4, 5, 6 è corretto e i valori sono plausibili: material id `GFG03` (blocco 1), tipo `PETG` (blocco 2), tipo dettagliato `PETG Matte` (blocco 4), peso 1000 g e diametro 1,75 mm (float32) nel blocco 5, colore RGBA `7F7E83FF` (grigio), hotend 230-260 °C nel blocco 6 (min 230, max 260, come da decodifica `bambu_tag.h`);
+- il percorso on_tag → JSON OpenSpool sintetico → `NFC Raw Data` funziona. Chiude i punti aperti sulla mappatura chiave→settore e sul diametro float32 (valore plausibile 1,75).
+NON ancora verificato: l'invio MQTT alla stampante (la scheda non è ancora collegata al Wi-Fi), il LED verde (non visibile nel log inviato), il comportamento della A1+BMCU con ams_id 0 / tray_id 0-3, la lettura di tag NTAG OpenSpool, il rilevamento della rimozione del tag (`on_tag_removed`), la versione PN532. Non verificato nemmeno che il colore 7F7E83 e le temperature 230-260 coincidano con quelli dichiarati dal produttore per quella bobina.
+
+## 30. PUNTI APERTI AGGIORNATI (v1.08)
+1. Flashare il firmware con improv-serial, impostare il Wi-Fi via USB da ESPHome Web (o provare l'hotspot del telefono) e mandare il log: cerco l'IP assegnato.
+2. (Fatto in parte) La lettura del tag Bambu funziona (§31); manca ancora la riga `RC522 trovato, VersionReg=0x..` del log di avvio.
+3. Controllare il LED verde dopo la lettura; provare un tag NTAG OpenSpool e la rimozione del tag (`on_tag_removed`).
+4. LAN Mode + Developer Mode sulla A1; prova dello slot sulla A1+BMCU (ams_id 0 / tray_id 0-3 da confermare).
+5. Se il router resta il problema: impostazioni router del §29; eventuale potenza Wi-Fi di nuovo a 10 (da provare solo se compaiono riavvii).
+6. Eventuale pull request verso spuder/OpenSpool (solo su richiesta); scrittura NDEF con RC522 (non implementata).
+(Sostituisce il §28.)
+
 ## STORICO MODIFICHE
+- 2026-12-03 22:22 — v1.08: aggiunte le sezioni 29-30 (Wi-Fi ancora non associato, improv-serial). Prima (v1.07): potenza 17 dBm, esito non noto. Ora: esito noto (non basta), improv-serial abilitato in `lolin_s2_mini_rc522.yaml`. Perché: nuovo log dell'utente. Le sezioni 1-28 e la cronologia seguente sono quelle della v1.07, riportate per intero.
 - 2026-12-03 22:11 — v1.07: aggiunte le sezioni 27-28 (primo avvio su hardware, problema Wi-Fi, potenza 17 dBm). Prima (v1.06): S2 mini RC522 con `output_power: 10`, mai avviata su hardware. Ora: avviata dall'utente, Wi-Fi non si associa; potenza portata a 17 dBm (da verificare). Le sezioni 1-26 e la cronologia seguente sono quelle della v1.06, riportate per intero.
 - 2026-12-03 20:07 — v1.06: aggiunte le sezioni 25-26 (schema di cablaggio). Prima (v1.05): nessuno schema visuale, solo tabella nel MANUAL. Ora: SVG + PNG in `docs/`. Perché: richiesta dell'utente. Le sezioni 1-24 e la cronologia seguente sono quelle della v1.05, riportate per intero.
 - 2026-12-03 20:04 — v1.05: aggiunte le sezioni 23-24 (lavoro su main). Prima (v1.04): sviluppo sul ramo `ccr-45e183f0-11ftg7`, `main` fermo a `c060a06`. Ora: `main` = `4cf0f72`, si lavora solo su `main`. Perché: richiesta dell'utente. Le sezioni 1-22 e la cronologia seguente sono quelle della v1.04, riportate per intero.

@@ -1,4 +1,4 @@
-# lolin_s2_mini_rc522.yaml — v1.00 — 2026-11-30
+# lolin_s2_mini_rc522.yaml — v1.02 — 2026-12-03 (v1.01: potenza Wi-Fi 17 dBm; v1.02: improv-serial attivo; v1.00 2026-11-30)
 # Come lolin_s2_mini.yaml ma con lettore RC522. Cablaggio RC522: SDA=rfid0_ss_pin, SCK=spi2_clk_pin, MOSI=spi2_mosi_pin,
 # MISO=spi2_miso_pin, 3.3V=3V3, GND=GND, RST=3V3 (oppure a un GPIO + reset_pin), IRQ non usato.
 esp32:
@@ -28,7 +28,9 @@ wifi:
   
 packages: 
   openspool-mini: !include openspool-mini-rc522.yaml
-  #improv-serial: !include conf.d/improv-serial.yaml
+  # 2026-12-03: improv-serial attivo (prima commentato): permette di impostare il Wi-Fi via USB da ESPHome Web,
+  # senza passare dal punto di accesso 'OpenSpool' (che con il router dell'utente non si associava).
+  improv-serial: !include conf.d/improv-serial.yaml
   #extra: !include conf.d/extra.yaml
   button: !include conf.d/button.yaml
 

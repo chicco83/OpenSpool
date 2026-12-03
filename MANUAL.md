@@ -1,6 +1,6 @@
 # MANUAL — OpenSpool con lettura tag Bambu Lab
-Versione: v1.07 — 2026-12-03 22:11 (Europe/Rome)
-Stato: lettura tag Bambu e scelta dello slot implementate e compilate, **non ancora provate su hardware reale**.
+Versione: v1.08 — 2026-12-03 22:22 (Europe/Rome)
+Stato: lettura di un tag Bambu **verificata su hardware reale** (RC522 + S2 mini, 2026-12-03); invio MQTT alla stampante, scelta dello slot sulla BMCU, PN532 e tag NTAG **non ancora provati**.
 
 ## 1. A cosa serve
 Il lettore OpenSpool (ESP32 + PN532) legge anche i tag RFID originali sulle bobine Bambu Lab e manda alla stampante tipo, colore, temperature e codice filamento via MQTT, come già faceva con i tag OpenSpool (NTAG215/216). Scritto per una Bambu Lab A1 con BMCU (clone AMS Lite): la BMCU non verifica la firma RSA dei tag, quindi basta leggere i dati in chiaro.
@@ -46,6 +46,9 @@ Funzioni identiche al PN532 per la lettura (tag Bambu e tag NTAG OpenSpool, sele
 3. Ricollegati alla tua rete e apri la pagina della scheda (IP dal router, oppure `http://openspool-xxxxxx.local`).
 4. Se la rete OpenSpool non sparisce, la scheda non riesce a collegarsi al router. Dal log (ESPHome Web, "Logs") cerca la riga `reason=`: `Association Expired` = il router non risponde (provare la potenza Wi-Fi più alta, già a 17 dBm nella variante RC522 S2 mini dal 2026-12-03, e le impostazioni del router: WPA2-PSK AES, canale fisso 1-11, 20 MHz, niente Wi-Fi 6 e niente WPA3 obbligatorio sul 2,4 GHz); un errore di autenticazione = password errata.
 
+### Impostare il Wi-Fi via USB (improv-serial, variante RC522 S2 mini)
+Con la scheda collegata via USB apri `web.esphome.io` (Chrome o Edge), scegli "Connect" e la porta della scheda: se il firmware lo supporta compare l'impostazione del Wi-Fi (nome rete a 2,4 GHz e password), senza usare il punto di accesso "OpenSpool". Non ancora provato su scheda. Prova alternativa per capire se il problema è il router: crea un hotspot a 2,4 GHz dal telefono e collega la scheda a quello.
+
 ## 4. Uso
 1. Avvicinare la bobina Bambu al PN532.
 2. Nei log compare `Bambu tag: PLA (PLA Basic) id=GFA00 peso=1000g diametro=1.75mm`.
@@ -78,6 +81,7 @@ Funzioni identiche al PN532 per la lettura (tag Bambu e tag NTAG OpenSpool, sele
 Leggere il tag con l'app m0h31h31 e scrivere un adesivo NTAG215 in formato OpenSpool.
 
 ## Storico modifiche
+- 2026-12-03 22:22 — v1.08: aggiunto il sottoparagrafo "Impostare il Wi-Fi via USB" nel §3c. Prima: solo punto di accesso. Ora: anche improv-serial (non provato).
 - 2026-12-03 22:11 — v1.07: aggiunto il §3c (primo avvio e Wi-Fi). Prima: nessuna guida al primo avvio. Ora: procedura e diagnosi `Association Expired`.
 - 2026-12-03 20:07 — v1.06: nel §3b aggiunto il riferimento allo schema visuale in `docs/`. Prima: solo tabella. Ora: tabella + schema SVG/PNG.
 - 2026-11-30 12:44 — v1.04: aggiunta la sezione 3b (RC522) e aggiornato §5. Prima: solo PN532. Ora: anche RC522 (sola lettura). `bambu_tag.h` spostato in `components/nfc/`.

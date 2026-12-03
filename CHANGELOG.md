@@ -1,6 +1,12 @@
 # CHANGELOG — OpenSpool fork con lettura tag Bambu Lab
-Versione documento: v1.07 — 2026-12-03 22:11 (Europe/Rome)
+Versione documento: v1.08 — 2026-12-03 22:22 (Europe/Rome)
 File cronologico: si aggiungono voci datate in cima, non si cancella nulla.
+
+## 2026-12-03 — v1.08 — Lettura tag Bambu verificata su hardware
+Prova dell'utente (22:20:59, S2 mini + RC522): `Bambu tag: PETG (PETG Matte) id=GFG03 peso=1000g diametro=1.75mm`, UID `9E-7A-AD-96`, SAK 0x08, JSON `{"version":"1.0","protocol":"openspool","color_hex":"7F7E83FF","type":"PETG","min_temp":230,"max_temp":260,"brand":"Bambu","tray_info_idx":"GFG03","sub_brand":"PETG Matte","source":"bambu_rfid"}`. Prima: driver RC522, derivazione chiavi e layout dei blocchi provati solo su PC (blocchi sintetici). Ora: verificati su un tag Bambu vero (autenticazione settori 0 e 1, decodifica dei blocchi). Non verificato: MQTT verso la stampante, LED, A1+BMCU, tag NTAG, rimozione del tag, PN532.
+
+## 2026-12-03 — v1.08 — improv-serial nella variante RC522 per S2 mini
+Cosa è cambiato, perché, prima/dopo: `firmware/lolin_s2_mini_rc522.yaml` v1.02: `improv-serial` abilitato (era commentato). Perché: con 17 dBm la scheda continua a non associarsi al router Xiaomi (`Connection timeout`, `Association Leave`, `Auth Expired`, `Auth Leave`), quindi serve un modo di impostare il Wi-Fi via USB senza il punto di accesso. Misure: build OK, flash 1.213.085 → 1.220.177 B (66,5 %, +7.092 B). Non provato su scheda (da verificare che ESPHome Web offra l'impostazione del Wi-Fi con l'USB nativa dell'S2 mini). Rollback: ricommentare la riga `improv-serial`. CONTEXT v1.08 con ipotesi (telefono collegato al punto di accesso, router Wi-Fi 6/WPA3, credenziali) e prove diagnostiche.
 
 ## 2026-12-03 — v1.07 — Wi-Fi: potenza 17 dBm sulla variante RC522 per S2 mini
 Cosa è cambiato, perché, prima/dopo: `firmware/lolin_s2_mini_rc522.yaml`: `wifi: output_power` da 10 a 17 dBm (riga precedente lasciata come commento datato). Perché: primo avvio dell'utente su hardware reale; la scheda vede la rete del router con segnale pieno ma l'associazione fallisce (`reason='Association Expired'`); la potenza di 10 dBm era ereditata dalla variante PN532 per un problema di scrittura che nel RC522 (sola lettura) non c'è. Misure: build OK, flash 1.213.081 → 1.213.085 B, RAM invariata, `set_output_power(17.0f)` presente nel codice generato. Non verificato: che il nuovo valore risolva l'associazione. `lolin_s2_mini.yaml` (PN532) non modificato. Rischio: possibili riavvii per brownout (in tal caso tornare a 10). Rollback: rimettere `output_power: 10`. CONTEXT v1.07 con le alternative lato router (WPA2 only, canale fisso, 20 MHz, niente Wi-Fi 6/WPA3 obbligatorio) e l'ipotesi `improv-serial`.
@@ -58,6 +64,7 @@ Rollback: `git revert` del commit; oppure rimettere i commenti `external_compone
 Nessun codice: contesto, layout dei tag Bambu, derivazione chiavi, piano (vedi CONTEXT, sezioni 1-12).
 
 ## Storico del documento
+- 2026-12-03 v1.08: aggiunta la voce su improv-serial.
 - 2026-12-03 v1.07: aggiunta la voce sulla potenza Wi-Fi.
 - 2026-12-03 v1.06: aggiunta la voce sullo schema di cablaggio.
 - 2026-12-03 v1.05: aggiunta la voce sul passaggio a main.
