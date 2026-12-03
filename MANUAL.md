@@ -1,5 +1,5 @@
 # MANUAL — OpenSpool con lettura tag Bambu Lab
-Versione: v1.04 — 2026-11-30 12:44 (Europe/Rome)
+Versione: v1.06 — 2026-12-03 20:07 (Europe/Rome)
 Stato: lettura tag Bambu e scelta dello slot implementate e compilate, **non ancora provate su hardware reale**.
 
 ## 1. A cosa serve
@@ -26,6 +26,7 @@ Il RC522 si usa con le schede `lolin_s2_mini_rc522.yaml` (ESP32-S2 mini) o `loli
 cd firmware
 esphome compile lolin_s2_mini_rc522.yaml     # oppure lolin_s3_mini_rc522.yaml
 ```
+Schema visuale (stile Fritzing): `docs/cablaggio_rc522_s2mini_v1_00_20261203_2007.svg` (vettoriale) e `docs/cablaggio_rc522_s2mini_v1_00_20261203_2007.png` (immagine).
 Cablaggio (alimentazione 3,3 V, mai 5 V):
 | RC522 | S2 mini | S3 mini |
 |---|---|---|
@@ -71,6 +72,7 @@ Funzioni identiche al PN532 per la lettura (tag Bambu e tag NTAG OpenSpool, sele
 Leggere il tag con l'app m0h31h31 e scrivere un adesivo NTAG215 in formato OpenSpool.
 
 ## Storico modifiche
+- 2026-12-03 20:07 — v1.06: nel §3b aggiunto il riferimento allo schema visuale in `docs/`. Prima: solo tabella. Ora: tabella + schema SVG/PNG.
 - 2026-11-30 12:44 — v1.04: aggiunta la sezione 3b (RC522) e aggiornato §5. Prima: solo PN532. Ora: anche RC522 (sola lettura). `bambu_tag.h` spostato in `components/nfc/`.
 - 2026-11-28 19:35 — v1.03: §3 aggiornato, compilate anche le due schede ESP32-S3. Prima: indicate come non compilate. Ora: compilano.
 - 2026-11-28 19:10 — v1.02: aggiunto il select "Target Slot" (§4) e aggiornati §5 e §7. Prima: invio sempre alla bobina esterna 255/254. Ora: bobina esterna o slot 1-4. Perché: uso con la BMCU.

@@ -1,6 +1,9 @@
 # CHANGELOG — OpenSpool fork con lettura tag Bambu Lab
-Versione documento: v1.05 — 2026-12-03 20:04 (Europe/Rome)
+Versione documento: v1.06 — 2026-12-03 20:07 (Europe/Rome)
 File cronologico: si aggiungono voci datate in cima, non si cancella nulla.
+
+## 2026-12-03 — v1.06 — Schema di cablaggio visuale RC522 + S2 mini
+Cosa è cambiato, perché, prima/dopo: prima il cablaggio era solo una tabella nel MANUAL (§3b); ora c'è anche uno schema visuale in stile Fritzing: `docs/cablaggio_rc522_s2mini_v1_00_20261203_2007.svg` (vettoriale, v1.00) e `docs/cablaggio_rc522_s2mini_v1_00_20261203_2007.png` (immagine). Perché: richiesta dell'utente. Nessuna modifica al firmware. Primo rendering con sovrapposizioni di testo, corrette e ricontrollate a vista. Limite: pin dell'S2 mini raggruppati nel disegno (sulla scheda sono sparsi, si cercano per etichetta); non è un file .fzz di Fritzing. Non provato su hardware reale. CONTEXT v1.06, MANUAL e CLAUDE.md aggiornati.
 
 ## 2026-12-03 — v1.05 — Lavoro portato su main
 Cosa è cambiato, perché, prima/dopo: prima `origin/main` era a `c060a06` (progetto originale) e tutto il lavoro stava sul ramo `ccr-45e183f0-11ftg7` (commit `4cf0f72`); ora `main` e `origin/main` sono a `4cf0f72` (fast-forward + push, verificato con `git rev-parse`). Perché: l'utente ha clonato il repo e ha trovato solo `main`, senza manuale; ha chiesto di lavorare solo su `main`. Regola da ora: commit e push solo su `main`; il ramo `ccr-45e183f0-11ftg7` non si usa più. Nessun cambiamento al codice. CONTEXT passato a v1.05, CLAUDE.md aggiornato.
@@ -52,6 +55,7 @@ Rollback: `git revert` del commit; oppure rimettere i commenti `external_compone
 Nessun codice: contesto, layout dei tag Bambu, derivazione chiavi, piano (vedi CONTEXT, sezioni 1-12).
 
 ## Storico del documento
+- 2026-12-03 v1.06: aggiunta la voce sullo schema di cablaggio.
 - 2026-12-03 v1.05: aggiunta la voce sul passaggio a main.
 - 2026-11-30 v1.04: aggiunta la voce sul RC522.
 - 2026-11-28 19:35 v1.03: aggiunta la voce sulla compilazione S3.

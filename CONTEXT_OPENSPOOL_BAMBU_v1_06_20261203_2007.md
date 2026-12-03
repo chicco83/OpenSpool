@@ -1,5 +1,5 @@
-# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.05)
-Versione: v1.05 — 2026-12-03 20:04 (Europe/Rome)
+# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.06)
+Versione: v1.06 — 2026-12-03 20:07 (Europe/Rome)
 Stato: lettura tag Bambu e scelta dello slot (bobina esterna o slot 1-4 BMCU) implementate nel firmware e compilate per ESP32-S2 e ESP32-S3 (lolin_s3_mini, esp32-s3-devkitc-1); dal 2026-11-30 anche con lettore RC522 al posto del PN532 (§21), compilato ma non provato; decodifica e derivazione chiavi provate su PC con vettori noti; **nessuna prova ancora su hardware reale (ESP32 + PN532 + tag Bambu) né sulla A1+BMCU**.
 
 Il file è completo e autosufficiente: si legge da solo, senza altri file e senza conoscere le conversazioni precedenti.
@@ -283,7 +283,25 @@ Trappola: il repo è su Google Drive: la sincronizzazione può rallentare/corrom
 6. Opzionale: test salvato nel repo per `slot_to_ids`; scrittura NDEF con RC522 (non implementata).
 (Sostituisce il §22.)
 
+## 25. SCHEMA DI CABLAGGIO VISUALE — NOVITÀ v1.06 (2026-12-03)
+Richiesta: "creami uno schema di cablaggio visuale stile Fritzing". Creato lo schema RC522 + ESP32-S2 mini in vista breadboard semplificata (non è un file Fritzing .fzz: è un disegno SVG + PNG, per non dipendere dal programma):
+- `docs/cablaggio_rc522_s2mini_v1_00_20261203_2007.svg` (vettoriale, versione 1.00 scritta nel file) e `docs/cablaggio_rc522_s2mini_v1_00_20261203_2007.png` (immagine, 2240x1520 px).
+- Contenuto: scheda S2 mini con USB-C, modulo RC522 con antenna, fili colorati con etichette, tabella dei collegamenti, avviso 3,3 V, LED NeoPixel opzionale. Collegamenti disegnati (coincidono con `firmware/lolin_s2_mini_rc522.yaml`): RC522 SDA(SS) ↔ GPIO34 (viola), SCK ↔ GPIO36 (arancio), MOSI ↔ GPIO35 (blu), MISO ↔ GPIO37 (verde), GND ↔ GND (nero), 3.3V ↔ 3V3 (rosso), RST ↔ 3V3 (rosso scuro), IRQ non collegato; LED opzionale: 5V ↔ 5V, GND ↔ GND, DIN ↔ GPIO16.
+- Limite dichiarato nel disegno: i pin usati sono raggruppati; sulla scheda S2 mini sono sparsi, quindi si cercano per etichetta (serigrafia con il numero GPIO). L'ordine fisico esatto dei pin dell'S2 mini non è riprodotto (non verificato).
+- Verifica: il disegno è stato reso con Chromium (Playwright) e controllato a vista; al primo tentativo c'erano sovrapposizioni di testo (etichette dei pin sul chip, testi del LED coperti dai fili) e sono state corrette prima della consegna.
+- Non provato: il cablaggio sul hardware reale.
+
+## 26. PUNTI APERTI AGGIORNATI (v1.06)
+1. Cablare il RC522 sull'S2 mini seguendo lo schema, compilare `lolin_s2_mini_rc522.yaml`, caricare e inviare il log di avvio (`RC522 trovato, VersionReg=0x..`).
+2. Prova con bobina Bambu (`Bambu tag: ...`) e con tag NTAG OpenSpool.
+3. Prova dello slot sulla A1+BMCU (ams_id 0 / tray_id 0-3 da confermare).
+4. LAN Mode + Developer Mode sulla A1.
+5. Eventuale pull request verso spuder/OpenSpool (solo su richiesta).
+6. Opzionale: schema anche per S3 mini / PN532; file Fritzing .fzz vero; test salvato nel repo per `slot_to_ids`; scrittura NDEF con RC522 (non implementata).
+(Sostituisce il §24.)
+
 ## STORICO MODIFICHE
+- 2026-12-03 20:07 — v1.06: aggiunte le sezioni 25-26 (schema di cablaggio). Prima (v1.05): nessuno schema visuale, solo tabella nel MANUAL. Ora: SVG + PNG in `docs/`. Perché: richiesta dell'utente. Le sezioni 1-24 e la cronologia seguente sono quelle della v1.05, riportate per intero.
 - 2026-12-03 20:04 — v1.05: aggiunte le sezioni 23-24 (lavoro su main). Prima (v1.04): sviluppo sul ramo `ccr-45e183f0-11ftg7`, `main` fermo a `c060a06`. Ora: `main` = `4cf0f72`, si lavora solo su `main`. Perché: richiesta dell'utente. Le sezioni 1-22 e la cronologia seguente sono quelle della v1.04, riportate per intero.
 - 2026-11-30 12:44 — v1.04: aggiunte le sezioni 21-22 (RC522). Prima (v1.03): solo lettore PN532. Ora: anche RC522 (componente `rc522_nfc`, schede `*_rc522.yaml`), `bambu_tag.h` spostato in `components/nfc/`, `common.yaml` diviso in base + varianti. Perché: richiesta dell'utente di usare un RC522. Le sezioni 1-20 e la cronologia seguente sono quelle della v1.03, riportate per intero.
 - 2026-11-28 19:35 — v1.03: aggiunte le sezioni 19-20 (compilazione S3). Prima (v1.02): compilata solo la S2. Ora: compilate anche lolin_s3_mini e esp32-s3-devkitc-1. Perché: richiesta dell'utente. Le sezioni 1-18 e la cronologia seguente sono quelle della v1.02, riportate per intero.
