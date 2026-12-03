@@ -1,5 +1,5 @@
-# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.11)
-Versione: v1.11 — 2026-12-03 23:59 (Europe/Rome)
+# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.12)
+Versione: v1.12 — 2026-12-04 00:05 (Europe/Rome)
 Stato: **lettura di un tag Bambu verificata su hardware reale (RC522 + S2 mini, §31)**; lettura tag Bambu e scelta dello slot (bobina esterna o slot 1-4 BMCU) implementate nel firmware e compilate per ESP32-S2 e ESP32-S3 (lolin_s3_mini, esp32-s3-devkitc-1); dal 2026-11-30 anche con lettore RC522 al posto del PN532 (§21), compilato ma non provato; decodifica e derivazione chiavi provate su PC con vettori noti; **non ancora provati: invio MQTT, A1+BMCU, PN532, tag NTAG OpenSpool**.
 
 Il file è completo e autosufficiente: si legge da solo, senza altri file e senza conoscere le conversazioni precedenti.
@@ -397,7 +397,24 @@ Da provare sul router (una modifica alla volta): canale fisso 6 (ora 10), larghe
 4. Compilare con la 2026.11.2 anche PN532 S2, S3, DevKitC. Nessuna pull request verso spuder/OpenSpool, solo su richiesta.
 (Sostituisce il §35.)
 
+## 38. WI-FI DI CASA RISOLTO RIAVVIANDO IL ROUTER — NOVITÀ v1.12 (2026-12-04)
+Dichiarazione dell'utente: la scheda si collega al Wi-Fi di casa dopo aver riavviato il router (Fastweb Seven / FASTGate 7, `Xiaomi_1C92`, acceso da 14 giorni). Non è stato inviato il log con l'IP assegnato: l'esito è quindi riferito dall'utente, non verificato da log. L'utente ritiene si tratti di un bug del router, perché gli è già capitato con altri dispositivi.
+Cosa ne deriva:
+- La causa dei fallimenti con il router di casa (`Association Expired`, `Connection timeout`, `Association Leave`, `Auth Leave`) era lo stato del router (non riavviato da 14 giorni), non le sue impostazioni (WPA3 già disattivato, 2,4 e 5 GHz separate) né il portale OpenSpool (ipotesi smentita nel §36).
+- NON è noto quale firmware fosse sulla scheda al momento della prova (v2 con ESPHome 2026.11.2 oppure il firmware di prova con credenziali incorporate): l'utente non l'ha detto.
+- Resta NON provato se ESPHome 2025.8.1 si sarebbe collegato al router dopo il riavvio: la conclusione del §34 («la causa era la versione 2025.8.1») era un'ipotesi ed è ora indebolita, perché il fallimento con il router di casa dipendeva dal router. Quello che è verificato: con la 2026.11.2 l'associazione a un hotspot del telefono funziona; con la 2025.8.1 non si è mai associata, ma su reti per le quali il router poteva essere in stato anomalo.
+- Il firmware di prova con credenziali incorporate (`firmware_rc522_s2mini_CASA_PRIVATO.factory.bin`, contiene la password) non serve più e va cancellato dal PC dell'utente; resta solo nella cartella di lavoro della sessione. Nel repo non ci sono credenziali.
+- Pista: il Seven (Wi-Fi 7) ha in "Avanzate > Rete Wi-Fi" le opzioni "Rete compatibile" (declassa a Wi-Fi 6) e "Rete personalizzata" per dispositivi IoT (guida Fastweb): da usare se il problema si ripresenta.
+
+## 39. PUNTI APERTI AGGIORNATI (v1.12)
+1. Inserire nella pagina web della scheda (`openspool-4b3638.local` o IP dal router) IP, numero di serie e codice LAN della stampante (A1 con LAN Mode + Developer Mode); scegliere "Slot 1" e leggere una bobina. Verificare MQTT, ams_id 0 / tray_id 0-3 sulla BMCU, LED verde, rimozione tag, tag NTAG OpenSpool.
+2. Mandare un log con l'IP assegnato dal router (non inviato) e dire quale firmware è sulla scheda.
+3. Se l'errore `Association Expired` ritorna: riavviare il router, poi "Rete compatibile"/"Rete personalizzata" del Seven.
+4. Compilare con la 2026.11.2 anche PN532 S2, S3, DevKitC; opzionale: provare di nuovo la 2025.8.1 per capire se la versione contava. Nessuna pull request verso spuder/OpenSpool, solo su richiesta.
+(Sostituisce il §37.)
+
 ## STORICO MODIFICHE
+- 2026-12-04 00:05 — v1.12: aggiunte le sezioni 38-39 (Wi-Fi risolto riavviando il router). Prima (v1.11): causa Wi-Fi sconosciuta, ipotesi sul router/versione. Ora: risolto con il riavvio del router (dichiarato dall'utente), ipotesi sulla versione ESPHome indebolita. Le sezioni 1-37 e la cronologia seguente sono quelle della v1.11, riportate per intero.
 - 2026-12-03 23:59 — v1.11: aggiunte le sezioni 36-37 (dati del FASTGate 7, esito delle prove Wi-Fi). Prima (v1.10): ipotesi del punto di accesso attivo. Ora: ipotesi smentita, router specifico, firmware di prova con credenziali. Le sezioni 1-35 e la cronologia seguente sono quelle della v1.10, riportate per intero.
 - 2026-12-03 23:32 — v1.10: aggiunte le sezioni 34-35 (Wi-Fi associato con 2026.11.2, riga RC522 verificata, correzione dei log dei select). Prima (v1.09): Wi-Fi non associato, 2026.11.2 non provata su scheda, log con caratteri illeggibili. Ora: Wi-Fi associato su hotspot con la 2026.11.2, log corretti. Perché: nuovo log dell'utente. Le sezioni 1-33 e la cronologia seguente sono quelle della v1.09, riportate per intero.
 - 2026-12-03 23:24 — v1.09: aggiunte le sezioni 32-33 (stesso errore Wi-Fi su altro router, porting a ESPHome 2026.11.2, compatibilità con 2025.8.1). Prima (v1.08): solo ESPHome 2025.8.1, firmware con Wi-Fi non associato e ipotesi sul router. Ora: la causa non è il router; la configurazione compila con 2025.8.1 e 2026.11.2. Perché: richiesta dell'utente dopo la domanda sulla versione. Le sezioni 1-31 e la cronologia seguente sono quelle della v1.08, riportate per intero.

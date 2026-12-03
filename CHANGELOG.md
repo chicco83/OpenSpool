@@ -1,5 +1,5 @@
 # CHANGELOG — OpenSpool fork con lettura tag Bambu Lab
-Versione documento: v1.11 — 2026-12-03 23:59 (Europe/Rome)
+Versione documento: v1.12 — 2026-12-04 00:05 (Europe/Rome)
 File cronologico: si aggiungono voci datate in cima, non si cancella nulla.
 
 ## 2026-12-03 — v1.11 — Prove Wi-Fi con il FASTGate 7 (nessuna modifica al codice)
@@ -73,6 +73,7 @@ Rollback: `git revert` del commit; oppure rimettere i commenti `external_compone
 Nessun codice: contesto, layout dei tag Bambu, derivazione chiavi, piano (vedi CONTEXT, sezioni 1-12).
 
 ## Storico del documento
+- 2026-12-04 v1.12: aggiunta la voce sul Wi-Fi risolto con il riavvio del router.
 - 2026-12-03 v1.11: aggiunta la voce sulle prove Wi-Fi con il FASTGate 7.
 - 2026-12-03 v1.10: aggiunta la voce sulla correzione dei log e sul Wi-Fi associato.
 - 2026-12-03 v1.09: aggiunta la voce sul porting a ESPHome 2026.11.2.

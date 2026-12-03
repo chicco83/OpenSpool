@@ -1,5 +1,5 @@
 # MANUAL — OpenSpool con lettura tag Bambu Lab
-Versione: v1.11 — 2026-12-03 23:59 (Europe/Rome)
+Versione: v1.12 — 2026-12-04 00:05 (Europe/Rome)
 Stato: lettura di un tag Bambu **verificata su hardware reale** (RC522 + S2 mini, 2026-12-03); invio MQTT alla stampante, scelta dello slot sulla BMCU, PN532 e tag NTAG **non ancora provati**.
 
 ## 1. A cosa serve
@@ -52,6 +52,9 @@ Con la scheda collegata via USB apri `web.esphome.io` (Chrome o Edge), scegli "C
 ### Versioni di ESPHome
 Il progetto originale usa ESPHome 2025.8.1 (`cd firmware && esphome compile lolin_s2_mini_rc522.yaml`). Dal 2026-12-03 la configurazione compila anche con ESPHome 2026.11.2; su scheda (S2 mini + RC522) con la 2026.11.2 il Wi-Fi si associa a un hotspot del telefono, mentre con la 2025.8.1 non si associava: per l'S2 mini conviene la 2026.11.2. Se cambi versione, cancella prima la cartella `firmware/.esphome/build/openspool`, altrimenti la compilazione fallisce.
 
+### Se la scheda non si associa al router
+Se nel log compaiono `Association Expired`, `Connection timeout` o `Association Leave` con un segnale buono e la password è giusta, **riavvia il router** (spegnilo e riaccendilo): nel caso dell'utente (Fastweb Seven, acceso da 14 giorni) il Wi-Fi si è collegato subito dopo. Se persiste, sul Seven usa "Avanzate > Rete Wi-Fi > Rete compatibile" o "Rete personalizzata" per il 2,4 GHz.
+
 ## 4. Uso
 1. Avvicinare la bobina Bambu al PN532.
 2. Nei log compare `Bambu tag: PLA (PLA Basic) id=GFA00 peso=1000g diametro=1.75mm`.
@@ -84,6 +87,7 @@ Il progetto originale usa ESPHome 2025.8.1 (`cd firmware && esphome compile loli
 Leggere il tag con l'app m0h31h31 e scrivere un adesivo NTAG215 in formato OpenSpool.
 
 ## Storico modifiche
+- 2026-12-04 00:05 — v1.12: aggiunto il sottoparagrafo "Se la scheda non si associa al router" nel §3c. Prima: solo impostazioni del router. Ora: prima di tutto riavviare il router.
 - 2026-12-03 23:59 — v1.11: nessuna modifica al contenuto operativo; solo versione allineata al CONTEXT v1.11 (prove Wi-Fi con il FASTGate 7 registrate nel CONTEXT e nel CHANGELOG).
 - 2026-12-03 23:32 — v1.10: nel sottoparagrafo "Versioni di ESPHome" aggiunto l'esito su scheda. Prima: 2026.11.2 non provata. Ora: Wi-Fi associato su hotspot con la 2026.11.2.
 - 2026-12-03 23:24 — v1.09: aggiunto il sottoparagrafo "Versioni di ESPHome" nel §3c. Prima: solo 2025.8.1. Ora: anche 2026.11.2 (non provata su scheda).
