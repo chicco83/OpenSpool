@@ -1,5 +1,5 @@
 # CHANGELOG — OpenSpool fork con lettura tag Bambu Lab
-Versione documento: v1.14 — 2026-12-04 00:12 (Europe/Rome)
+Versione documento: v1.15 — 2026-12-04 00:15 (Europe/Rome)
 File cronologico: si aggiungono voci datate in cima, non si cancella nulla.
 
 ## 2026-12-03 — v1.11 — Prove Wi-Fi con il FASTGate 7 (nessuna modifica al codice)
@@ -73,6 +73,7 @@ Rollback: `git revert` del commit; oppure rimettere i commenti `external_compone
 Nessun codice: contesto, layout dei tag Bambu, derivazione chiavi, piano (vedi CONTEXT, sezioni 1-12).
 
 ## Storico del documento
+- 2026-12-04 v1.15: aggiunta la voce sul porting ripristinato.
 - 2026-12-04 v1.14: aggiunta la voce sul ritorno al config flashato.
 - 2026-12-04 v1.13: aggiunta la voce sull'identità del fork.
 - 2026-12-04 v1.12: aggiunta la voce sul Wi-Fi risolto con il riavvio del router.

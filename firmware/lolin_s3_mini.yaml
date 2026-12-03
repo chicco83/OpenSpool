@@ -21,5 +21,6 @@ packages:
   button: !include conf.d/button.yaml
 
 dashboard_import:
-  package_import_url: github://spuder/openspool/firmware/lolin_s3_mini.yaml@main
+  # 2026-12-04: prima: package_import_url: github://spuder/openspool/firmware/lolin_s3_mini.yaml@main
+  package_import_url: github://chicco83/OpenSpool/firmware/lolin_s3_mini.yaml@main
   import_full_config: false

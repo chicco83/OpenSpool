@@ -5,6 +5,16 @@
 #include <unordered_map>
 #include <string>
 
+
+// 2026-12-03: compatibilita' ESPHome 2025.8.1 (select.state) e 2026.x (select.current_option()).
+// Prima: id(x).state direttamente nei lambda (non compila con ESPHome 2026.11.2).
+namespace bambulabs
+{
+    template <class T> auto sel_state_(T *s, int) -> decltype(std::string(s->current_option())) { return std::string(s->current_option()); }
+    template <class T> auto sel_state_(T *s, long) -> decltype(std::string(s->state)) { return std::string(s->state); }
+    template <class T> std::string sel_state(T *s) { return sel_state_(s, 0); }
+}
+
 namespace bambulabs
 {
     const std::unordered_map<std::string, std::string> filament_mappings = {

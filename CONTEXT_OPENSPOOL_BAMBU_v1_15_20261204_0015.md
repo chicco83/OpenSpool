@@ -1,5 +1,5 @@
-# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.14)
-Versione: v1.14 — 2026-12-04 00:12 (Europe/Rome)
+# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.15)
+Versione: v1.15 — 2026-12-04 00:15 (Europe/Rome)
 Stato: **lettura di un tag Bambu verificata su hardware reale (RC522 + S2 mini, §31)**; lettura tag Bambu e scelta dello slot (bobina esterna o slot 1-4 BMCU) implementate nel firmware e compilate per ESP32-S2 e ESP32-S3 (lolin_s3_mini, esp32-s3-devkitc-1); dal 2026-11-30 anche con lettore RC522 al posto del PN532 (§21), compilato ma non provato; decodifica e derivazione chiavi provate su PC con vettori noti; **non ancora provati: invio MQTT, A1+BMCU, PN532, tag NTAG OpenSpool**.
 
 Il file è completo e autosufficiente: si legge da solo, senza altri file e senza conoscere le conversazioni precedenti.
@@ -446,7 +446,21 @@ Nota di verità: la scheda dell'utente oggi si collega al Wi-Fi di casa dopo il 
 4. Compilare le varianti PN532/S3 e riprendere la 2026.11.2 solo se serve (il porting è nella cronologia git, commit `8d49040`, `dd2e00b`, `7170813`). Nessuna pull request verso spuder/OpenSpool, solo su richiesta.
 (Sostituisce il §41.)
 
+## 44. PORTING A ESPHOME 2026.11.2 RIPRISTINATO — NOVITÀ v1.15 (2026-12-04)
+Richiesta dell'utente: «sei stato troppo frettoloso. voglio mantenere il porting con l'ultima versione di esphome». Errore mio nel §42: avevo interpretato «ripartiamo da quel config. cancella le varianti successive» come ritorno del codice al commit `7ef7966` (ESPHome 2025.8.1), togliendo il porting. L'utente intendeva solo ripartire dal config con 17 dBm + improv-serial, tenendo il porting; l'ambiguità andava chiesta prima di cancellare codice.
+Fatto: `firmware/` ripristinato esattamente allo stato del commit `7170813` (porting a ESPHome 2026.11.2 con `bambulabs::sel_state`, effetto 'Breathing Green', `Color`, `.c_str()` nei log, identità del fork `chicco83.openspool` / `1.21.2-bambu.1` / URL chicco83/OpenSpool, `lolin_s2_mini_rc522.yaml` v1.02 con `output_power: 17` e improv-serial), con un nuovo commit (nessun force push). Verifica: `git diff 7170813 -- firmware` vuoto; compilazione `lolin_s2_mini_rc522.yaml` con ESPHome 2026.11.2: build OK, flash 1.108.070 B (60,4 %); `sel_state` presente in `bambu.h`.
+Il §42 (ritorno a `7ef7966`) è SUPERATO il 2026-12-04 da questa decisione dell'utente (perché: voleva mantenere il porting), e resta scritto come storia. Il firmware consegnato è `firmware_rc522_s2mini_esphome2026.11.2_v5.factory.bin` (identico nel codice alla v4: 2026.11.2 + identità fork). Non provato su scheda: la v5/v4 (il log del §34 era della v2).
+Non è stato chiarito cosa intendesse l'utente per «varianti successive» da cancellare: ho cancellato dalla cartella di lavoro solo i `.bin` di prova creati dopo la v2 (i `.bin` v1-v4 e quello con credenziali incorporate); nel repo non c'è stata nessuna rimozione. Da chiedere se intendeva altro.
+
+## 45. PUNTI APERTI AGGIORNATI (v1.15)
+1. Chiarire cosa dovevano essere le «varianti successive» da cancellare (nessuna cancellazione nel repo).
+2. Flashare la v5 (2026.11.2) e controllare nel log mDNS `project_name = chicco83.openspool` / `1.21.2-bambu.1`.
+3. Inserire IP, numero di serie e codice LAN della stampante (A1 con LAN Mode + Developer Mode), "Slot 1", leggere una bobina: MQTT, ams_id 0 / tray_id 0-3 sulla BMCU, LED verde, rimozione tag, tag NTAG; inviare il log con l'IP assegnato dal router.
+4. Compilare con la 2026.11.2 le varianti PN532 e S3. Nessuna pull request verso spuder/OpenSpool, solo su richiesta.
+(Sostituisce il §43.)
+
 ## STORICO MODIFICHE
+- 2026-12-04 00:15 — v1.15: aggiunte le sezioni 44-45 (porting ripristinato). Prima (v1.14): codice a `7ef7966`, senza porting. Ora: codice a `7170813` (porting 2026.11.2 + identità fork). Perché: richiesta dell'utente. Le sezioni 1-43 e la cronologia seguente sono quelle della v1.14, riportate per intero.
 - 2026-12-04 00:12 — v1.14: aggiunte le sezioni 42-43 (ritorno al config flashato). Prima (v1.13): codice con porting 2026.11.2 e identità del fork. Ora: codice a `7ef7966` + documenti completi (storia riportata per intero). Perché: richiesta dell'utente. Le sezioni 1-41 e la cronologia seguente sono quelle della v1.13, riportate per intero.
 - 2026-12-04 00:08 — v1.13: aggiunte le sezioni 40-41 (identità del fork nel firmware). Prima (v1.12): `spuder.openspool`, `1.21.2`, URL di spuder. Ora: `chicco83.openspool`, `1.21.2-bambu.1`, URL chicco83/OpenSpool. Perché: richiesta dell'utente. Le sezioni 1-39 e la cronologia seguente sono quelle della v1.12, riportate per intero.
 - 2026-12-04 00:05 — v1.12: aggiunte le sezioni 38-39 (Wi-Fi risolto riavviando il router). Prima (v1.11): causa Wi-Fi sconosciuta, ipotesi sul router/versione. Ora: risolto con il riavvio del router (dichiarato dall'utente), ipotesi sulla versione ESPHome indebolita. Le sezioni 1-37 e la cronologia seguente sono quelle della v1.11, riportate per intero.
