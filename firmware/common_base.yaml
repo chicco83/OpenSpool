@@ -9,9 +9,8 @@ esphome:
   name: ${name}
   name_add_mac_suffix: true
   project:
-    # 2026-12-04: prima: name: spuder.openspool / version: ${version}  (identita' del progetto originale)
-    name: chicco83.openspool
-    version: ${version}-bambu.1
+    name: spuder.openspool
+    version: ${version}
   min_version: 2025.8.1
   platformio_options:
     build_unflags: -std=gnu++11

@@ -1,5 +1,5 @@
 # MANUAL — OpenSpool con lettura tag Bambu Lab
-Versione: v1.13 — 2026-12-04 00:08 (Europe/Rome)
+Versione: v1.14 — 2026-12-04 00:12 (Europe/Rome)
 Stato: lettura di un tag Bambu **verificata su hardware reale** (RC522 + S2 mini, 2026-12-03); invio MQTT alla stampante, scelta dello slot sulla BMCU, PN532 e tag NTAG **non ancora provati**.
 
 ## 1. A cosa serve
@@ -50,7 +50,7 @@ Funzioni identiche al PN532 per la lettura (tag Bambu e tag NTAG OpenSpool, sele
 Con la scheda collegata via USB apri `web.esphome.io` (Chrome o Edge), scegli "Connect" e la porta della scheda: se il firmware lo supporta compare l'impostazione del Wi-Fi (nome rete a 2,4 GHz e password), senza usare il punto di accesso "OpenSpool". Non ancora provato su scheda. Prova alternativa per capire se il problema è il router: crea un hotspot a 2,4 GHz dal telefono e collega la scheda a quello.
 
 ### Versioni di ESPHome
-Il progetto originale usa ESPHome 2025.8.1 (`cd firmware && esphome compile lolin_s2_mini_rc522.yaml`). Dal 2026-12-03 la configurazione compila anche con ESPHome 2026.11.2; su scheda (S2 mini + RC522) con la 2026.11.2 il Wi-Fi si associa a un hotspot del telefono, mentre con la 2025.8.1 non si associava: per l'S2 mini conviene la 2026.11.2. Se cambi versione, cancella prima la cartella `firmware/.esphome/build/openspool`, altrimenti la compilazione fallisce.
+Compila con ESPHome **2025.8.1** (versione del progetto originale): `cd firmware && esphome compile lolin_s2_mini_rc522.yaml` (Python 3.12). Con ESPHome 2026.11.2 la configurazione NON compila (dal 2026-12-04 il porting è stato tolto dal codice; è nella cronologia git, commit `8d49040`). Se cambi versione, cancella prima `firmware/.esphome/build/openspool`.
 
 ### Se la scheda non si associa al router
 Se nel log compaiono `Association Expired`, `Connection timeout` o `Association Leave` con un segnale buono e la password è giusta, **riavvia il router** (spegnilo e riaccendilo): nel caso dell'utente (Fastweb Seven, acceso da 14 giorni) il Wi-Fi si è collegato subito dopo. Se persiste, sul Seven usa "Avanzate > Rete Wi-Fi > Rete compatibile" o "Rete personalizzata" per il 2,4 GHz.
@@ -87,6 +87,7 @@ Se nel log compaiono `Association Expired`, `Connection timeout` o `Association 
 Leggere il tag con l'app m0h31h31 e scrivere un adesivo NTAG215 in formato OpenSpool.
 
 ## Storico modifiche
+- 2026-12-04 00:12 — v1.14: "Versioni di ESPHome" riscritto. Prima: la 2026.11.2 compilava ed era consigliata per l'S2 mini. Ora: solo la 2025.8.1 (porting tolto dal codice su richiesta dell'utente, resta nella cronologia git). Perché: ritorno al config flashato (17 dBm + improv-serial).
 - 2026-12-04 00:08 — v1.13: il firmware si presenta come progetto `chicco83.openspool` versione `1.21.2-bambu.1` (prima `spuder.openspool` `1.21.2`); nessun cambio d'uso.
 - 2026-12-04 00:05 — v1.12: aggiunto il sottoparagrafo "Se la scheda non si associa al router" nel §3c. Prima: solo impostazioni del router. Ora: prima di tutto riavviare il router.
 - 2026-12-03 23:59 — v1.11: nessuna modifica al contenuto operativo; solo versione allineata al CONTEXT v1.11 (prove Wi-Fi con il FASTGate 7 registrate nel CONTEXT e nel CHANGELOG).

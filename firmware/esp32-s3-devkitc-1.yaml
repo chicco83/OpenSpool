@@ -50,6 +50,5 @@ packages:
   extra: !include conf.d/extra.yaml
 
 dashboard_import:
-  # 2026-12-04: prima: package_import_url: github://spuder/openspool/firmware/esp32-s3-devkitc-1.yaml@main
-  package_import_url: github://chicco83/OpenSpool/firmware/esp32-s3-devkitc-1.yaml@main
+  package_import_url: github://spuder/openspool/firmware/esp32-s3-devkitc-1.yaml@main
   import_full_config: false
