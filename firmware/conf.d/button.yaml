@@ -1,3 +1,4 @@
+# button.yaml — modificato 2026-12-04 (pressione breve = slot successivo)
 ---
 binary_sensor:
 - platform: gpio
@@ -30,8 +31,19 @@ binary_sensor:
         then:
         - logger.log: "Erasing WiFi credentials and restarting..."
         - button.press: factory_reset_openspool
+        # 2026-12-04: prima (solo log): else:\n        - logger.log: "Button released before 10 seconds, not performing factory reset."
+        # Ora: pressione breve (rilascio entro ~2 s) = slot di destinazione successivo (External spool, Slot 1-4, poi da capo);
+        # tra 3 e 9 s non fa nulla; da 10 s in su cancella il Wi-Fi (invariato). Il LED a bordo mostra lo slot scelto.
         else:
-        - logger.log: "Button released before 10 seconds, not performing factory reset."
+        - if:
+            condition:
+              lambda: "return id(button_press_duration) <= 2;"
+            then:
+            - select.next:
+                id: bambu_target_slot
+                cycle: true
+            else:
+            - logger.log: "Button released before 10 seconds, not performing factory reset."
 globals:
 - id: my_counter
   type: int

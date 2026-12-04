@@ -117,6 +117,8 @@ packages:
   # 2026-11-30: il package del lettore RFID (pn532 o rc522) e' scelto da common.yaml / common_rc522.yaml
   automation: !include conf.d/automation.yaml
   led-external: !include conf.d/led-external.yaml
+  # 2026-12-04: LED singolo a bordo (GPIO15) per slot e esito lettura
+  onboard_led: !include conf.d/onboard_led.yaml
   ota: !include conf.d/ota.yaml
   #update: !include conf.d/update.yaml
   api: !include conf.d/api.yaml

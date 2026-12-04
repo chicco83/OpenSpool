@@ -1,5 +1,5 @@
-# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.17)
-Versione: v1.17 — 2026-12-04 00:20 (Europe/Rome)
+# OPENSPOOL + TAG BAMBU ORIGINALI — CONTEXT E PIANO (v1.18)
+Versione: v1.18 — 2026-12-04 01:01 (Europe/Rome)
 Stato: **lettura di un tag Bambu verificata su hardware reale (RC522 + S2 mini, §31)**; lettura tag Bambu e scelta dello slot (bobina esterna o slot 1-4 BMCU) implementate nel firmware e compilate per ESP32-S2 e ESP32-S3 (lolin_s3_mini, esp32-s3-devkitc-1); dal 2026-11-30 anche con lettore RC522 al posto del PN532 (§21), compilato ma non provato; decodifica e derivazione chiavi provate su PC con vettori noti; **non ancora provati: invio MQTT, A1+BMCU, PN532, tag NTAG OpenSpool**.
 
 Il file è completo e autosufficiente: si legge da solo, senza altri file e senza conoscere le conversazioni precedenti.
@@ -488,7 +488,26 @@ Nota per gli id: se la A1 con BMCU è configurata come AMS (non AMS Lite), verif
 4. Decidere su pipeline `.github/workflows/esphome.yaml` e `conf.d/update.yaml`. Nessuna pull request verso spuder/OpenSpool, solo su richiesta.
 (Sostituisce il §47.)
 
+## 50. LED A BORDO (GPIO15) E PULSANTE CHE CAMBIA SLOT — NOVITÀ v1.18 (2026-12-04)
+Richieste dell'utente: «proviamo il led sulla scheda» e «mappalo sul pulsante della scheda stessa» (cambio slot con il pulsante della scheda). Premessa chiarita: il LED rosso che l'utente vede è sul lettore RC522 (alimentazione, non controllabile); la striscia NeoPixel esterna su GPIO16 non è collegata, quindi i riferimenti precedenti al LED verde valevano solo con la striscia.
+Modifiche al firmware (tutte compilate, NON provate su scheda):
+- Nuovo `firmware/conf.d/onboard_led.yaml` v1.00: output GPIO15 (LED singolo della Lolin S2 mini; livello alto = acceso, DA VERIFICARE sulla scheda), script `onboard_blink(n, on_ms, off_ms)` e `onboard_show_slot(slot)`. Incluso da `common_base.yaml` (quindi presente in tutte le varianti: la scelta è stata fatta perché un `select` senza `platform` non si può fondere per id tra pacchetti).
+- Segnali del LED: cambio slot (menu «Target Slot» o pulsante): Slot 1-4 = 1-4 lampeggi (200 ms acceso, 250 ms spento); External spool = 1 accensione lunga (800 ms); tag letto e valido: acceso fisso 1,5 s; errore/tag non riconosciuto: 5 lampeggi rapidi (100 ms). Aggiunta `on_value` al select `bambu_target_slot` in `conf.d/bambu_printer.yaml` e due chiamate in `conf.d/rc522_rfid-solo.yaml` accanto a `set_led_green` / `set_led_red`.
+- `conf.d/button.yaml` (pulsante BOOT della scheda, GPIO0): PRIMA: pressione breve = solo un log, 10 s = cancella il Wi-Fi. ORA: rilascio entro circa 2 s = `select.next` su `bambu_target_slot` con ciclo (External spool → Slot 1 → 2 → 3 → 4 → External spool); tra 3 e 9 s nessuna azione; da 10 s cancella il Wi-Fi (invariato). La riga vecchia è lasciata come commento datato. Il contatore conta secondi interi: un tocco <1 s dà durata 1, 1-2 s dà 2.
+- Misure: build ESPHome 2026.11.2 OK, flash 1.110.642 B (60,5 %); nel codice generato `onboard_show_slot` richiamato dal select.
+- Il PN532 e le altre varianti non sono mantenute (§46); contengono ora anche il LED a bordo e il pulsante, non ricompilate.
+- Firmware consegnato: `firmware_rc522_s2mini_esphome2026.11.2_v6_led_pulsante.factory.bin`.
+- Da verificare su scheda: che il LED su GPIO15 esista e si accenda con livello alto (altrimenti `inverted: true`); il numero di lampeggi; che il tocco del pulsante non scatti il reset (si scatta solo a 10 s); che dopo il cambio slot con il pulsante la pagina web mostri lo slot giusto; che un cambio di slot non invii nulla alla stampante (invia solo alla lettura di una bobina).
+
+## 51. PUNTI APERTI AGGIORNATI (v1.18)
+1. Flashare la v6 e provare: LED su GPIO15 (acceso a livello alto?), pulsante BOOT = slot successivo (lampeggi 1-4, lungo per External), tag valido = LED fisso 1,5 s.
+2. Dire la versione del firmware della A1 (<1.08.05 solo LAN Mode; >=1.08.05 anche Developer Mode).
+3. Inserire IP, numero di serie e codice LAN della stampante, scegliere lo slot, leggere una bobina: MQTT, ams_id/tray_id sulla BMCU, rimozione tag, tag NTAG; inviare il log con l'IP del router.
+4. Eventuali alternative: 4 pulsanti o 4 lettori; striscia NeoPixel su GPIO16; pipeline `.github/workflows/esphome.yaml` e `conf.d/update.yaml`. Nessuna pull request verso spuder/OpenSpool, solo su richiesta.
+(Sostituisce il §49.)
+
 ## STORICO MODIFICHE
+- 2026-12-04 01:01 — v1.18: aggiunte le sezioni 50-51 (LED a bordo, pulsante che cambia slot). Prima (v1.17): nessun LED visibile senza striscia, slot solo da pagina web, pulsante = solo reset. Ora: LED GPIO15 e pulsante BOOT = slot successivo (compilato, non provato). Le sezioni 1-49 e la cronologia seguente sono quelle della v1.17, riportate per intero.
 - 2026-12-04 00:20 — v1.17: aggiunte le sezioni 48-49 (LAN/Developer Mode, ricerca sull'alternativa «ESP come AMS»). Prima (v1.16): LAN Mode + Developer Mode sempre indicate insieme. Ora: dipende dal firmware della A1; alternativa AMS non fattibile con le informazioni trovate. Le sezioni 1-47 e la cronologia seguente sono quelle della v1.16, riportate per intero.
 - 2026-12-04 00:18 — v1.16: aggiunte le sezioni 46-47 (ambito del fork: solo RC522 su S2 mini). Prima (v1.15): nessuna dichiarazione sull'ambito, tutte le varianti nel repo. Ora: solo `lolin_s2_mini_rc522.yaml` mantenuta, le altre restano nel repo non mantenute. Perché: decisione dell'utente. Le sezioni 1-45 e la cronologia seguente sono quelle della v1.15, riportate per intero.
 - 2026-12-04 00:15 — v1.15: aggiunte le sezioni 44-45 (porting ripristinato). Prima (v1.14): codice a `7ef7966`, senza porting. Ora: codice a `7170813` (porting 2026.11.2 + identità fork). Perché: richiesta dell'utente. Le sezioni 1-43 e la cronologia seguente sono quelle della v1.14, riportate per intero.

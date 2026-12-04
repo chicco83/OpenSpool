@@ -1,5 +1,5 @@
 # MANUAL — OpenSpool con lettura tag Bambu Lab
-Versione: v1.17 — 2026-12-04 00:20 (Europe/Rome)
+Versione: v1.18 — 2026-12-04 01:01 (Europe/Rome)
 Stato: lettura di un tag Bambu **verificata su hardware reale** (RC522 + S2 mini, 2026-12-03); invio MQTT alla stampante, scelta dello slot sulla BMCU, PN532 e tag NTAG **non ancora provati**.
 
 ## 1. A cosa serve
@@ -58,6 +58,11 @@ Compila con ESPHome **2026.11.2** (porting del 2026-12-03, Python 3.12): `cd fir
 ### Se la scheda non si associa al router
 Se nel log compaiono `Association Expired`, `Connection timeout` o `Association Leave` con un segnale buono e la password è giusta, **riavvia il router** (spegnilo e riaccendilo): nel caso dell'utente (Fastweb Seven, acceso da 14 giorni) il Wi-Fi si è collegato subito dopo. Se persiste, sul Seven usa "Avanzate > Rete Wi-Fi > Rete compatibile" o "Rete personalizzata" per il 2,4 GHz.
 
+### Pulsante e LED della scheda (non ancora provati su scheda)
+- Pulsante BOOT della S2 mini: tocco breve = slot di destinazione successivo (External spool, Slot 1, 2, 3, 4, poi da capo); tenuto premuto 10 s = cancella il Wi-Fi e riavvia.
+- LED a bordo (GPIO15): dopo il cambio slot lampeggia n volte per Slot n, una volta lunga per External spool; tag valido = acceso fisso 1,5 s; tag non riconosciuto = 5 lampeggi rapidi. Se il LED non si accende, la polarità potrebbe essere invertita (`inverted: true` in `conf.d/onboard_led.yaml`).
+- Il cambio slot non invia nulla alla stampante: i dati partono solo alla lettura di una bobina.
+
 ## 4. Uso
 1. Avvicinare la bobina Bambu al PN532.
 2. Nei log compare `Bambu tag: PLA (PLA Basic) id=GFA00 peso=1000g diametro=1.75mm`.
@@ -90,6 +95,7 @@ Se nel log compaiono `Association Expired`, `Connection timeout` o `Association 
 Leggere il tag con l'app m0h31h31 e scrivere un adesivo NTAG215 in formato OpenSpool.
 
 ## Storico modifiche
+- 2026-12-04 01:01 — v1.18: aggiunto "Pulsante e LED della scheda" nel §3c. Prima: slot solo da pagina web. Ora: anche pulsante BOOT e LED GPIO15 (non provati).
 - 2026-12-04 00:20 — v1.17: versione allineata al CONTEXT; promemoria per l'uso: con firmware A1 precedente a 1.08.05 basta la LAN Mode, dalla 1.08.05 serve anche la Developer Mode (verificare la versione della stampante).
 - 2026-12-04 00:18 — v1.16: aggiunto "Schede supportate dal fork" nel §3c. Prima: nessuna indicazione. Ora: solo RC522 + S2 mini mantenuta.
 - 2026-12-04 00:15 — v1.15: "Versioni di ESPHome" riportato alla 2026.11.2. Prima (v1.14): solo 2025.8.1, 2026.11.2 non compilava. Ora: 2026.11.2 (porting ripristinato su richiesta dell'utente).

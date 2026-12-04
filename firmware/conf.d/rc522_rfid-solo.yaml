@@ -95,11 +95,13 @@ rc522_nfc:
         // Set LED color
         if (is_valid_openspool) {
           id(set_led_green).execute(0);
+          id(onboard_blink).execute(1, 1500, 100);  // 2026-12-04: LED a bordo: tag valido = acceso fisso 1,5 s
           //TODO: Generate and send MQTT message here
           if (!payload.empty()) {
           }
         } else {
           id(set_led_red).execute(0);
+          id(onboard_blink).execute(5, 100, 100);  // 2026-12-04: LED a bordo: errore = 5 lampeggi rapidi
         }
     - if:
         condition:

@@ -31,6 +31,12 @@ select:
   initial_option: "External spool"
   optimistic: true
   restore_value: true
+  # 2026-12-04: LED a bordo mostra lo slot scelto (Slot n = n lampeggi, External = 1 accensione lunga)
+  on_value:
+    then:
+    - script.execute:
+        id: onboard_show_slot
+        slot: !lambda "return x;"
   icon: mdi:numeric
   web_server:
     sorting_group_id: sorting_group_printer_settings

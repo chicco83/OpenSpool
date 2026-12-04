@@ -1,0 +1,57 @@
+# onboard_led.yaml — v1.00 — 2026-12-04
+# LED singolo a bordo della Lolin S2 mini (GPIO15, acceso con livello alto: DA VERIFICARE sulla scheda).
+# Serve a dare un riscontro senza la striscia NeoPixel (che non c'e' sulla scheda dell'utente).
+# Segnali:
+#   - cambio dello slot di destinazione (menu "Target Slot" della pagina web): Slot 1..4 = 1..4 lampeggi brevi,
+#     External spool = 1 accensione lunga (0,8 s);
+#   - tag letto e valido: acceso fisso 1,5 s; tag non riconosciuto/errore: 5 lampeggi rapidi.
+# Il LED parte spento. Incluso da common_base.yaml; il menu Target Slot (bambu_printer.yaml) chiama onboard_show_slot.
+# (Un 'select' senza platform non si fonde per id tra pacchetti: l'on_value sta quindi in bambu_printer.yaml.)
+output:
+- id: onboard_led
+  platform: gpio
+  pin: GPIO15
+  inverted: false
+
+script:
+# Lampeggia `n` volte (acceso on_ms, spento off_ms)
+- id: onboard_blink
+  mode: restart
+  parameters:
+    n: int
+    on_ms: int
+    off_ms: int
+  then:
+  - repeat:
+      count: !lambda "return n;"
+      then:
+      - output.turn_on: onboard_led
+      - delay: !lambda "return on_ms;"
+      - output.turn_off: onboard_led
+      - delay: !lambda "return off_ms;"
+# Mostra lo slot scelto (stringa del menu Target Slot)
+- id: onboard_show_slot
+  mode: restart
+  parameters:
+    slot: string
+  then:
+  - if:
+      condition:
+        lambda: "return slot == \"External spool\";"
+      then:
+      - script.execute:
+          id: onboard_blink
+          n: 1
+          on_ms: 800
+          off_ms: 200
+      else:
+      - script.execute:
+          id: onboard_blink
+          n: !lambda |-
+            if (slot == "Slot 1") return 1;
+            if (slot == "Slot 2") return 2;
+            if (slot == "Slot 3") return 3;
+            return 4;
+          on_ms: 200
+          off_ms: 250
+
